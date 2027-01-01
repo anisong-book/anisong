@@ -20,6 +20,7 @@
 | `data.json` | 歌曲資料，由程式產生 |
 | `video-meta.json` | YouTube 影片標題，用來判斷完整版或短版 |
 | `update.mjs`、`extract.mjs`、`build.mjs` | 抓取與整理資料 |
+| `zh-names.json` | 中文作品名與副標題對照表，可以自己增改 |
 | `blocklist.json` | 排除的成人作品與非日本作品（AniList 編號） |
 
 ## 資料來源與授權

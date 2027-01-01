@@ -1,5 +1,5 @@
 // 把抓回來的原始資料整理成網站用的 data.json
-export const norm = s => String(s ?? '').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, '');
+export const norm = s => String(s ?? '').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}\p{M}\u{E0100}-\u{E01EF}]+/gu, '');
 const uniq = a => [...new Set(a.filter(Boolean))];
 export const stripSeason = t => t.normalize('NFKC').replace(/\s*(第[\d一二三四五六七八九十]+(期|シリーズ|クール|シーズン)|(\d+(st|nd|rd|th) )?season ?\d*|シーズン ?\d+|\(tv\))\s*$/i, '').trim();
 
@@ -140,23 +140,47 @@ function matcher(list) {
 
 /* ---------- 中文作品名 ---------- */
 const NUM = '零一二三四五六七八九十';
-// 日文名＝維基條目名（＋季數或副標）時，用中文條目名組出中文作品名
-export function zhName(jp, pages, zh) {
-  const J = (jp || '').normalize('NFKC').trim();
-  for (const p of pages) {
-    const base = p.replace(/ \([^)]*\)$/, '').normalize('NFKC').trim(), z = (zh[p] || '').replace(/\s*[（(][^）)]*[）)]$/, '').trim();
-    if (!z || /[\u3040-\u30ff]/.test(z) || !J.toLowerCase().startsWith(base.toLowerCase())) continue;
-    const rest = J.slice(base.length); if (!rest) return z;
-    if (/^[\p{L}\p{N}]/u.test(rest) && /[\p{L}\p{N}]$/u.test(base) && !/^(\d|第)/.test(rest)) continue;
-    const m = rest.match(/^\s*(?:第([\d一二三四五六七八九十]+)(?:期|シリーズ|シーズン)|(\d+)(?:st|nd|rd|th) season|season ?(\d+)|シーズン ?(\d+))\s*(.*)$/i);
-    if (m) { const n = m[1] || m[2] || m[3] || m[4], tail = m[5].replace(/^第(\d)クール$/, '第$1部分'); return /[\u3040-\u30ff]/.test(tail) ? '' : `${z} 第${NUM[+n] || n}季${tail ? ' ' + tail : ''}`; }
-    return /[\u3040-\u30ff]/.test(rest) ? '' : z + rest;
+const KANA = /[\u3040-\u30ff]/, clean = s => (s || '').replace(/\s*[（(][^）)]*[）)]$/, '').trim();
+// 日文名去掉開頭的系列名之後，把剩下的季數轉成中文；副標題查對照表，查不到回傳 null
+function tailZh(rest, sub) {
+  if (!rest.trim()) return '';
+  const m = rest.match(/^\s*(?:第([\d一二三四五六七八九十]+)(?:期|シリーズ|シーズン)|(\d+)(?:st|nd|rd|th) season|season ?(\d+)|シーズン ?(\d+))\s*(.*)$/i);
+  if (m) { const n = m[1] || m[2] || m[3] || m[4], t = tailZh(m[5], sub); return t === null ? null : ` 第${NUM[+n] || n}季${t && !/^\s/.test(t) ? ' ' : ''}${t}`; }
+  const c = rest.match(/^\s*第(\d)クール$/); if (c) return ` 第${c[1]}部分`;
+  const k = norm(rest); if (sub[k]) return ' ' + sub[k];
+  return KANA.test(rest) ? null : rest;
+}
+function joinZh(J, base, z, sub) {
+  const pre = J.match(/^(劇場版|映画|特別編集版|OVA)\s*[「『]?\s*/), j = pre ? J.slice(pre[0].length) : J, lead = pre ? (pre[1] === 'OVA' ? 'OVA ' : '劇場版 ') : '';
+  for (const [x, h] of pre ? [[J, ''], [j, lead]] : [[J, '']]) {
+    if (norm(x) === norm(base)) return h + z;
+    if (!x.toLowerCase().startsWith(base.toLowerCase())) continue;
+    const rest = x.slice(base.length).replace(/^[」』]/, '');
+    const a = rest[0], b = base.at(-1), L = /\p{L}/u; if (L.test(a) && L.test(b) && CJK.test(a) === CJK.test(b) && a !== '第') continue;
+    const t = tailZh(rest, sub); if (t !== null) return h + z + t;
   }
   return '';
 }
+export function zhName(jp, pages, zh, sub = {}) {
+  const J = (jp || '').normalize('NFKC').trim();
+  for (const p of pages) { const z = clean(zh[p]); if (!z || KANA.test(z)) continue; const base = clean(p).normalize('NFKC'), r = joinZh(J, base, z, sub); if (r) return r; if (norm(J).length > 3 && norm(base).startsWith(norm(J))) return z; }
+  return '';
+}
+// 仍沒有中文名時，借用同系列作品的中文名
+function borrowZh(animes, sub) {
+  const ser = {}; for (const x of animes) for (const s of x.a.sr) (ser[s] ??= []).push(x);
+  for (const x of animes) {
+    if (x.zh || !KANA.test(x.jp) && !CJK.test(x.jp)) continue; const J = x.jp.normalize('NFKC').trim(); let best = ['', ''];
+    for (const s of x.a.sr) for (const y of ser[s]) { if (!y.zh || y === x || y.lent) continue; const b = y.jp.normalize('NFKC').trim(); if (b.length > best[0].length) { const r = joinZh(J, b, y.zh, sub); if (r) best = [b, r]; } }
+    if (best[1]) { x.zh = best[1]; x.lent = true; }
+  }
+}
 
 /* ---------- 組合 ---------- */
-export function build({ themes, wd, wiki, video = { mv: {}, redir: {}, yt: {} }, toTW = s => s, date }) {
+export function build({ names = { title: {}, sub: {} }, themes, wd, wiki, video = { mv: {}, redir: {}, yt: {} }, toTW = s => s, date }) {
+  const over = Object.fromEntries(Object.entries(names.title).map(([k, v]) => [norm(k), v])), bases = Object.entries(names.title).map(([k, v]) => [k.normalize('NFKC'), v]).sort((a, b) => b[0].length - a[0].length);
+  const byDict = jp => { const J = (jp || '').normalize('NFKC').trim(); if (over[norm(J)]) return over[norm(J)]; for (const [k, v] of bases) { const r = J.length > k.length && joinZh(J, k, v, subs); if (r) return r; } return ''; };
+  const subs = Object.fromEntries(Object.entries(names.sub).map(([k, v]) => [norm(k), v]));
   const block = new Set(wd.block), animes = [], songs = [], people = [], pid = new Map();
   const P = (n, r = '') => { n = n.trim(); const k = norm(n); if (!k) return -1; if (!pid.has(k)) { pid.set(k, people.length); people.push([n, r]); } const i = pid.get(k); if (r && !people[i][1]) people[i][1] = r; return i; };
   const PP = l => uniq(l.map(x => Array.isArray(x) ? P(x[0], x[1]) + 1 : P(x) + 1)).map(i => i - 1);
@@ -166,15 +190,19 @@ export function build({ themes, wd, wiki, video = { mv: {}, redir: {}, yt: {} },
     const w = wd.lab[a.mal] || { ja: '', zh: '', p: [] };
     const jp = a.n || w.ja, x = { y, a, names: uniq([a.a, a.n, a.e, w.ja]) };
     if (block.has(a.al)) { bad.push(x); continue; }
-    const t = uniq([...w.p.map(go), ...(jp ? [go(jp), go(stripSeason(jp))] : [])]);
+    // 用作品名直接找條目時，優先找「(アニメ)」「(漫画)」，並排除同名但無關的條目
+    const isWork = k => k && wiki.pages[k].cats.some(c => /アニメ|漫画|ライトノベル|コンピュータゲーム|ゲームソフト|小説/.test(c)) ? k : '';
+    const byName = jp ? uniq([jp, stripSeason(jp)]).flatMap(n => [n + ' (アニメ)', n, n + ' (漫画)']).map(go).map(isWork) : [];
+    const t = uniq([...w.p.map(go), ...byName]);
     const pages = t.map(k => wiki.pages[k]);
     if (pages.some(p => p.cats.some(c => /^(アダルトアニメ|成人向けアニメ)/.test(c)))) { bad.push(x); continue; }
     const txt = pages.slice(0, 2).flatMap(p => [...p.cats.filter(c => /アニメ|漫画$/.test(c) && !/レーベル|文庫|コミックス/.test(c)), ...p.info.map(i => plain(i[3]))]).join('|');
-    const pz = zhName(jp, t, wiki.zh || {}); let zh = pz ? toTW(pz) : w.zh && !/[\u3040-\u30ff]/.test(w.zh) && CJK.test(w.zh) ? toTW(w.zh).replace(/\s*第一季$/, '') : ''; if (norm(zh) === norm(jp)) zh = '';
+    const pz = byDict(jp) || zhName(jp, t, wiki.zh || {}, subs); let zh = pz ? toTW(pz) : w.zh && !/[\u3040-\u30ff]/.test(w.zh) && CJK.test(w.zh) ? toTW(w.zh).replace(/\s*第一季$/, '') : ''; if (norm(zh) === norm(jp)) zh = '';
     Object.assign(x, { i: animes.length, jp: jp || a.a, zh, src: sourceOf(wd.base[a.mal] || [], pages), g: GENRES.flatMap(([, re], i) => re.test(txt) ? [i] : []), pg: t[0] || '' });
     for (const k of t) byPage.has(k) ? byPage.get(k).push(x) : byPage.set(k, [x]);
     animes.push(x);
   }
+  borrowZh(animes, subs);
   // 同系列作品互相補上來源與類型
   const ser = {}; for (const x of animes) for (const s of x.a.sr) (ser[s] ??= []).push(x);
   for (const l of Object.values(ser)) {

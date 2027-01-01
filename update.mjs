@@ -151,7 +151,8 @@ const wiki = await getWiki(themes, lab); log('維基頁面', Object.keys(wiki.pa
 wiki.zh = await getChinese(wiki.pages); log('中文名', Object.keys(wiki.zh).length);
 const video = await getVideos(wiki); log('影片條目', Object.keys(video.mv).length);
 const ost = await getOst(); log('OST', Object.values(ost).flat().length);
-const make = () => build({ themes, wd: { lab, base, titles, block, ost }, wiki, video, toTW: OpenCC.Converter({ from: 'cn', to: 'twp' }), date: new Date().toISOString() });
+const names = JSON.parse(fs.readFileSync('zh-names.json'));
+const make = () => build({ names, themes, wd: { lab, base, titles, block, ost }, wiki, video, toTW: OpenCC.Converter({ from: 'cn', to: 'twp' }), date: new Date().toISOString() });
 const old = fs.existsSync('video-meta.json') ? JSON.parse(fs.readFileSync('video-meta.json')) : {};
 video.meta = await getVideoMeta(make().candidates, old); log('影片', Object.keys(video.meta).length);
 const data = make(); delete data.candidates; log('可播放', data.stats.video);
