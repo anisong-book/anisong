@@ -1,0 +1,31 @@
+# 動畫歌本
+
+可勾選篩選的日本動畫歌曲查詢網站，每天凌晨 3:17（台灣時間）自動更新。
+
+## 第一次上線（約 10 分鐘）
+
+1. 到 github.com 註冊並登入，按右上角 **+ → New repository**。名稱填 `anisong`，選 **Public**，按 **Create repository**。
+2. 在新頁面按 **uploading an existing file**，把這個資料夾「裡面」的所有檔案拖進去，按 **Commit changes**。
+3. 確認檔案清單裡有 `.github` 資料夾。如果沒有（Mac 會隱藏它），按 **Add file → Create new file**，檔名輸入 `.github/workflows/daily.yml`，把壓縮檔內同名檔案的內容貼上再儲存。
+4. 到 **Settings → Pages**，把 **Source** 改成 **GitHub Actions**。
+5. 到 **Actions → 每日更新並發布 → Run workflow**。完成後網址是 `https://你的帳號.github.io/anisong/`。
+
+之後不用再做任何事。更新失敗時 GitHub 會寄信通知，網站則繼續顯示前一天的資料。
+
+## 檔案
+
+| 檔案 | 用途 |
+|---|---|
+| `index.html` | 網站本體，篩選條件在 `GROUPS` |
+| `data.json` | 歌曲資料，由程式產生 |
+| `update.mjs`、`extract.mjs`、`build.mjs` | 抓取與整理資料 |
+| `blocklist.json` | 排除的成人作品與非日本作品（AniList 編號） |
+
+## 資料來源與授權
+
+- OP、ED：AnimeThemes。公開或營利使用前，請先確認它的使用規範。
+- 劇中歌、日文歌名、作品類型：日文維基百科，CC BY-SA 4.0。網站頁尾的標示與每首歌的條目連結請保留。
+- 改編來源、中文譯名：Wikidata，CC0。
+- 原聲帶：MusicBrainz，核心資料 CC0；標籤資料為 CC BY-NC-SA。
+- 可直接播放的影片：YouTube 官方嵌入播放器，影片編號來自 AnimeThemes 與日文維基百科。
+- AniList 只用來檢查新作品是否為成人或非日本作品，不儲存其他資料，因為它的條款禁止大量收集。

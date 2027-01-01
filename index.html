@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>動畫歌本</title>
+<meta name="claude:search" content="日本動畫歌曲查詢網站，收錄片頭曲、片尾曲、劇中歌與原聲帶。用勾選方式依改編來源、年份、季度、形式、作品類型、歌手與作曲篩選，也能搜尋歌名。黃色歌本風格，附 YouTube、Bilibili 與 Spotify 連結，部分歌曲可直接播放。">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17130f);--ink:light-dark(#1a1613,#f7efe4);--dim:light-dark(#665d55,#b5a899);--line:light-dark(#ddd5cb,#3b332b);--on:light-dark(#ffe98a,#57430b);--panel:light-dark(#fffaf0,#201a14);--top:#ffd21f;--hot:light-dark(#b8103a,#ff7d99)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","Noto Sans JP",sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button,select,input[type=search]{min-height:44px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);padding:0 14px}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+a{color:var(--hot)}[hidden]{display:none!important}
+.in{max-width:1240px;margin:auto}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--top);color:#1a1613;padding:20px 16px}
+h1{font:400 clamp(32px,5vw,46px)/1.05 "Dela Gothic One",sans-serif;margin:0 0 12px}
+#q{width:100%;min-height:58px;font-size:18px;border:3px solid #1a1613;background:#fff;color:#1a1613}
+#status{margin:8px 0 0;font-size:15px}
+</style>
+<header><div class="in">
+<h1>動畫歌本</h1>
+<input id="q" type="search" placeholder="搜尋歌名、歌手、作曲、動畫" aria-label="搜尋歌曲" autocomplete="off">
+<p id="status" role="status">正在讀取歌曲資料…</p>
+</div></header>
+<style>
+#panel{background:var(--panel);border-bottom:1px solid var(--line);padding:4px 16px 14px}
+.row{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;padding:9px 0;border-bottom:1px solid var(--line);margin:0;border-inline:0;border-top:0}
+.row>b{padding-top:7px;font-size:15px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts label{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:3px 11px 3px 9px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;font-size:15px;line-height:1.3;max-width:100%}
+.opts label:has(:checked){background:var(--on);border-color:var(--ink)}
+.opts small{color:var(--dim);font-size:13px}.opts label:has(:checked) small{color:inherit}
+.opts .zero{opacity:.5}
+input[type=checkbox]{width:18px;height:18px;accent-color:#b8103a;flex:none;margin:0}
+.row input[type=search]{width:min(320px,100%);margin-bottom:8px}
+.row .note{width:100%;color:var(--dim);font-size:14px}
+.years{margin-top:8px}.years summary,#more-f>summary{cursor:pointer;min-height:36px;padding:6px 0;color:var(--hot);font-size:15px}
+#more-f>summary{font-weight:700;padding-top:12px}
+#toggle{display:none;width:100%;margin-top:10px;font-weight:700}
+@media(max-width:820px){#toggle{display:block}#panel:not(.open) .fold{display:none}}
+@media(max-width:640px){.row{grid-template-columns:minmax(0,1fr);gap:4px}.row>b{padding:0}}
+</style>
+<section id="panel" aria-label="篩選條件"><div class="in" id="filters"></div></section>
+<style>
+main{padding:18px 16px 60px}
+.bar{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.bar strong{font-size:22px;flex:1 1 170px}
+#active{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}#active button{min-height:38px;font-size:14px;border-radius:20px;background:var(--on);border-color:transparent}
+#list{list-style:none;margin:0;padding:0}
+#list li{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:14px;padding:13px 0;border-top:1px solid var(--line);align-items:center}
+#list li.pick{background:var(--on);outline:3px solid var(--top);border-radius:6px}
+.ty{font:400 16px/1.1 "Dela Gothic One",sans-serif;text-align:center;padding:12px 2px;border-radius:6px;background:var(--top);color:#1a1613}
+.ty1{background:#2b4bb3;color:#fff}.ty2{background:#0b6e63;color:#fff}.ty3{background:#7a1f3d;color:#fff}
+#list h2{font-size:18px;line-height:1.35;margin:0;overflow-wrap:anywhere}#list p{margin:2px 0;overflow-wrap:anywhere}
+.sub{color:var(--dim);font-size:15px;font-weight:400}.meta{color:var(--dim);font-size:14px}.meta>span{margin-inline-end:12px}
+.lk{border:0;background:none;padding:0;min-height:0;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;text-align:start;font-size:inherit;color:inherit}
+.act{display:flex;gap:12px;align-items:center;font-size:14px}.act a{padding:11px 0}.fav{font-size:22px;border:0;background:none;width:44px;padding:0;color:var(--hot)}
+.act{flex-wrap:wrap}.act .play{background:#b8103a;color:#fff;text-decoration:none;border-radius:8px;padding:8px 12px;font-weight:700}
+#player{position:fixed;inset-inline-end:16px;bottom:16px;width:min(480px,calc(100vw - 32px));background:#1a1613;color:#fff;border-radius:12px;overflow:hidden;box-shadow:0 10px 40px #0008;z-index:9}
+#player .top{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px}#player b{flex:1;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+#player button{min-height:40px;background:none;color:#fff;border-color:#fff6;flex:none}
+#screen{aspect-ratio:16/9;background:#000;display:grid;place-items:center;text-align:center}#screen iframe{width:100%;height:100%;border:0}#screen p{padding:16px;margin:0}
+#player .alt{padding:8px 14px 12px;font-size:14px;display:flex;gap:16px;flex-wrap:wrap}#player a{color:#ffd21f}
+#more{width:100%;margin-top:16px}#empty{padding:30px 0;color:var(--dim)}
+footer{border-top:1px solid var(--line);padding:20px 16px;color:var(--dim);font-size:14px}
+@media(max-width:760px){#list li{grid-template-columns:54px minmax(0,1fr)}.act{grid-column:2}.ty{font-size:14px}}
+</style>
+<main class="in">
+<div class="bar"><strong id="count"></strong><button id="rand">隨機一首</button>
+<select id="sort" aria-label="排序方式"><option value="new">年份：新到舊</option><option value="old">年份：舊到新</option><option value="song">歌名</option><option value="anime">動畫名稱</option><option value="artist">歌手</option></select></div>
+<div id="active"></div>
+<ol id="list"></ol>
+<p id="empty" hidden>沒有符合所有條件的歌曲，試著取消一項勾選。</p>
+<button id="more" hidden>顯示更多</button>
+</main>
+<footer><div class="in">片頭曲與片尾曲來自 <a href="https://animethemes.moe" target="_blank" rel="noopener">AnimeThemes</a>；劇中歌與作品類型整理自<a href="https://ja.wikipedia.org" target="_blank" rel="noopener">日文維基百科</a>，依 <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hant" target="_blank" rel="noopener">CC BY-SA 4.0</a> 授權，每首附原條目連結；改編來源與中文譯名參考 <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a>；原聲帶來自 <a href="https://musicbrainz.org" target="_blank" rel="noopener">MusicBrainz</a>。本站只提供資料查詢，不存放音樂檔案。</div></footer>
+<section id="player" aria-label="播放視窗" hidden><div class="top"><b id="p-t"></b><button id="p-x">關閉</button></div><div id="screen"></div><div class="alt"><span>不是這首？</span><a id="p-y" target="_blank" rel="noopener">在 YouTube 搜尋</a><a id="p-b" target="_blank" rel="noopener">在 Bilibili 搜尋</a></div></section>
+<!--DATA-->
+<script>
+{
+const $=i=>document.getElementById(i),STEP=60,num=n=>n.toLocaleString();
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+// 日文漢字、繁體、簡體視為同一個字，方便用中文搜尋
+const SAME={};for(const g of '戦戰战 撃擊击 学學 国國 剣劍剑 竜龍龙 恋戀 悪惡恶 桜櫻樱 転轉转 伝傳传 霊靈灵 続續续 双雙 気氣气 覚覺觉 両兩两 帰歸归 黒黑 来來 歳歲岁 実實实 楽樂乐 鋼钢 錬鍊炼煉 闘鬥斗 術术 廻迴回 滅灭 進进 機机 動动 風风 銀银 獣獸兽 円圓圆 単單单 声聲 変變变 対對对 鉄鐵铁 総總总 顔顏颜 発發发 絵繪绘 薬藥药 読讀读 験驗验 関關关 弾彈弹 黄黃 緑綠绿 隠隱隐 勇勇 様樣样 猫貓 団團团 姫姬 鬼鬼 聖圣 険險险 探探 魔魔 園园'.split(' '))for(const c of g)SAME[c]=g[0];
+const norm=s=>String(s??'').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]+/gu,'').replace(/[\u4e00-\u9fff]/g,c=>SAME[c]||c);
+const TYPE=['OP 片頭曲','ED 片尾曲','劇中歌','OST 原聲帶'],BADGE=['OP','ED','劇中歌','OST'];
+const SRC={o:'動畫原創',m:'漫畫改編',n:'小說改編',g:'遊戲改編','':'來源未登錄'};
+const SEASON=['冬季 1–3 月','春季 4–6 月','夏季 7–9 月','秋季 10–12 月'],FORMAT=['TV 動畫','TV 短篇','劇場版','OVA','網路動畫','特別篇'],AUD=4;
+let D,rows=[],view=[],shown=STEP,GROUPS=[];
+let favs=new Set();try{favs=new Set(JSON.parse(localStorage.getItem('favs3')||'[]'))}catch{}
+const S={q:'',sort:'new',all:false};
+const web=!window.claude&&self===top; // 獨立網站才把篩選條件寫進網址
+
+function prepare(){
+ const nm=D.people.map(p=>norm(p.join('|'))),au0=D.genres.length-AUD;
+ const A=D.anime.map(a=>({a:a[0],ro:a[1],zh:a[2],y:a[4],se:a[5],mf:a[6],src:a[7],g:a[8].filter(i=>i<au0),au:a[8].filter(i=>i>=au0),al:a[10],h:norm([a[0],a[1],a[2],a[3],a[9]].join('|'))})),none={a:'',ro:'',zh:'',y:0,se:-1,mf:-1,src:null,g:[],au:[],al:0,h:''};
+ rows=D.songs.map(s=>{const x=A[s[1]]||none,y=s[13]||x.y;return{id:s[0],x,y,ty:s[2],n:s[3],gr:s[4],s:s[5],ro:s[6],ar:s[7],as:s[8],co:s[9],ly:s[10],am:s[11],pg:s[12],v:s[14]||'',h:x.h+'|'+norm(s[5])+'|'+norm(s[6])+'|'+[s[7],s[9],s[10],s[11]].flat().map(i=>nm[i]).join('|')}});
+ const ys=rows.map(r=>r.y).filter(Boolean),hi=Math.max(...ys),lo=Math.min(...ys),yrs=[];for(let y=hi;y>=lo;y--)yrs.push(y);
+ const opt=(l,f=(v,i)=>i)=>l.map((v,i)=>[String(f(v,i)),v]),G=D.genres.map((v,i)=>[String(i),v]);
+ // k=代號，t=標題，opts=勾選項目，get=歌曲的值；要增減條件改這裡即可
+ GROUPS=[
+  {k:'ty',t:'歌曲分類',opts:opt(TYPE),get:r=>[r.ty],top:1},
+  {k:'src',t:'改編來源',opts:Object.entries(SRC),get:r=>r.x.src===null?[]:[r.x.src],top:1},
+  {k:'y',t:'年代',years:yrs,opts:yrs.map(y=>[String(y),y+' 年']),get:r=>r.y?[r.y]:[]},
+  {k:'se',t:'播出季度',opts:opt(SEASON),get:r=>r.x.se<0?[]:[r.x.se]},
+  {k:'mf',t:'作品形式',opts:opt(FORMAT),get:r=>r.x.mf<0?[]:[r.x.mf]},
+  {k:'g',t:'作品類型',opts:G.slice(0,au0),get:r=>r.x.g,and:1},
+  {k:'au',t:'觀眾取向',opts:G.slice(au0),get:r=>r.x.au,more:1},
+  {k:'ar',t:'歌手',people:1,get:r=>r.ar,more:1},{k:'co',t:'作曲',people:1,get:r=>r.co,more:1},{k:'ly',t:'作詞',people:1,get:r=>r.ly,more:1},{k:'am',t:'編曲',people:1,get:r=>r.am,more:1},
+  {k:'mk',t:'其他',opts:[['fav','我的收藏'],['who','已有歌手資料'],['zh','有中文作品名'],['noalb','不含專輯'],['play','可直接播放']],get:r=>[favs.has(r.id)&&'fav',r.ar.length&&'who',r.x.zh&&'zh',r.gr!=='專輯'&&r.ty!==3&&'noalb',r.v&&'play'],allof:1}
+ ];
+ for(const g of GROUPS)S[g.k]=new Set();
+}
+const label=(g,v)=>g.people?D.people[v]?.[0]:g.opts.find(o=>o[0]===v)?.[1];
+
+/* ---------- 篩選：同一列勾多項為「或」，不同列為「且」 ---------- */
+const words=()=>S.q.split(/\s+/).map(norm).filter(Boolean);
+function hit(g,r){const l=g.get(r).map(String),s=S[g.k];if(g.allof||(g.and&&S.all)){for(const v of s)if(!l.includes(v))return false;return true}return l.some(v=>s.has(v))}
+function test(r,skip,w){for(const x of w)if(!r.h.includes(x))return false;for(const g of GROUPS)if(g.k!==skip&&S[g.k].size&&!hit(g,r))return false;return true}
+const cmp=new Intl.Collator('ja',{numeric:true}).compare,time=r=>r.y*10+r.x.se,tie=(a,b)=>cmp(a.x.a,b.x.a)||a.ty-b.ty||a.n-b.n||cmp(a.s,b.s),who=r=>r.ar.length?D.people[r.ar[0]][0]:'';
+const SORT={new:(a,b)=>time(b)-time(a)||tie(a,b),old:(a,b)=>(a.y?time(a):1e9)-(b.y?time(b):1e9)||tie(a,b),song:(a,b)=>cmp(a.s,b.s),anime:(a,b)=>!a.x.a-!b.x.a||tie(a,b),artist:(a,b)=>!a.ar.length-!b.ar.length||cmp(who(a),who(b))||tie(a,b)};
+
+/* ---------- 篩選面板 ---------- */
+const box=(k,v,t)=>`<label><input type="checkbox" data-k="${k}" value="${esc(v)}"><span>${esc(t)}</span> <small></small></label>`;
+function panel(){
+ const row=g=>`<div class="row${g.top?'':' fold'}" role="group" aria-label="${g.t}"><b>${g.t}</b><div>${g.people?`<input type="search" id="f-${g.k}" placeholder="輸入名字找${g.t}" aria-label="找${g.t}"><div class="opts" id="o-${g.k}"></div>`
+  :g.years?`<div class="opts">${[...new Set(g.years.map(y=>Math.floor(y/10)*10))].map(d=>`<label><input type="checkbox" data-dec="${d}"><span>${d} 年代</span> <small></small></label>`).join('')}</div><details class="years"><summary>勾選單一年份</summary><div class="opts">${g.opts.map(o=>box(g.k,...o)).join('')}</div></details>`
+  :`<div class="opts">${g.opts.map(o=>box(g.k,...o)).join('')}${g.and?'<label><input type="checkbox" id="all"><span>須同時符合所有勾選的類型</span></label>':''}</div>`}</div></div>`;
+ $('filters').innerHTML=GROUPS.filter(g=>!g.more).map(row).join('')+`<details id="more-f" class="fold"><summary>更多條件：歌手、作曲、作詞、編曲、觀眾取向</summary>${GROUPS.filter(g=>g.more).map(row).join('')}</details><button id="toggle" aria-expanded="false">顯示全部篩選條件</button>`;
+ $('toggle').onclick=()=>{const o=$('panel').classList.toggle('open');$('toggle').setAttribute('aria-expanded',o);$('toggle').textContent=o?'收合篩選條件':'顯示全部篩選條件'};
+ $('more-f').ontoggle=()=>render(true);
+}
+function counts(w){
+ for(const g of GROUPS){
+  if(g.more&&!$('more-f').open)continue;
+  const c=new Map();
+  // 「須同時符合」時，數字代表再勾這一項會剩幾首
+  const skip=g.allof||(g.and&&S.all)?'':g.k;
+  for(const r of rows)if(test(r,skip,w))for(const v of g.get(r))if(v!==false&&v!==0||v===0&&!g.allof)c.set(String(v),(c.get(String(v))||0)+1);
+  if(g.people){people(g,c);continue}
+  for(const i of document.querySelectorAll(`input[data-k="${g.k}"]`)){const n=c.get(i.value)||0;i.checked=S[g.k].has(i.value);i.parentNode.querySelector('small').textContent=num(n);i.parentNode.classList.toggle('zero',!n&&!i.checked)}
+  if(g.years)for(const i of document.querySelectorAll('[data-dec]')){const l=g.years.filter(y=>Math.floor(y/10)*10==i.dataset.dec).map(String),on=l.filter(y=>S.y.has(y)).length;i.checked=on===l.length;i.indeterminate=on>0&&on<l.length;const n=l.reduce((a,y)=>a+(c.get(y)||0),0);i.parentNode.querySelector('small').textContent=num(n);i.parentNode.classList.toggle('zero',!n)}
+ }
+ $('all').checked=S.all;
+}
+function people(g,c){
+ const f=norm($('f-'+g.k).value),sel=S[g.k];for(const v of sel)if(!c.has(v))c.set(v,0);
+ let l=[...c];if(f)l=l.filter(([v])=>sel.has(v)||norm(D.people[v].join('|')).includes(f));
+ l.sort((a,b)=>sel.has(b[0])-sel.has(a[0])||b[1]-a[1]);
+ const o=$('o-'+g.k),act=o.contains(document.activeElement)?document.activeElement.value:null;
+ o.innerHTML=l.slice(0,36).map(([v,n])=>`<label><input type="checkbox" data-k="${g.k}" value="${v}" ${sel.has(v)?'checked':''}><span>${esc(D.people[v][0])}</span> <small>${num(n)}</small></label>`).join('')+(l.length>36?`<span class="note">另有 ${num(l.length-36)} 位，輸入名字就能找到</span>`:l.length?'':'<span class="note">找不到符合的名字</span>');
+ if(act!==null)[...o.querySelectorAll('input')].find(i=>i.value===act)?.focus({preventScroll:true});
+}
+
+/* ---------- 清單 ---------- */
+const find=(w,q)=>(w==='yt'?'https://www.youtube.com/results?search_query=':'https://search.bilibili.com/all?keyword=')+encodeURIComponent(q);
+const query=r=>[r.s,r.ty===3?(r.co.length?D.people[r.co[0]][0]:''):who(r),r.ty===3||r.gr==='專輯'?'':r.x.a].filter(Boolean).join(' ');
+function item(r){
+ const x=r.x,P=(k,l)=>l.map(i=>`<button class="lk" data-k="${k}" data-v="${i}">${esc(D.people[i][0])}</button>`).join('、'),f=favs.has(r.id);
+ const q=query(r);
+ const staff=[['作曲','co',r.co],['作詞','ly',r.ly],['編曲','am',r.am]].filter(z=>z[2].length).map(z=>`<span>${z[0]} ${P(z[1],z[2])}</span>`).join('');
+ const src=r.pg?['https://ja.wikipedia.org/wiki/'+encodeURIComponent(r.pg.replace(/ /g,'_')),'維基百科']:r.id[0]==='o'?['https://musicbrainz.org/release-group/'+encodeURIComponent(r.id.slice(1)),'曲目']:x.al?['https://anilist.co/anime/'+x.al,'作品']:null;
+ return `<li data-id="${esc(r.id)}"><div class="ty ty${r.ty}">${BADGE[r.ty]}${r.n||''}</div><div><h2>${esc(r.s)}${r.ro?` <span class="sub">${esc(r.ro)}</span>`:''}${r.gr?` <span class="sub">（${esc(r.gr)}）</span>`:''}</h2>${r.ty===3?'':`<p>${P('ar',r.ar)||'<span class="meta">歌手未登錄</span>'}${r.as?` <span class="meta">（角色：${esc(r.as)}）</span>`:''}</p>`}${staff?`<p class="meta">${staff}</p>`:''}<p class="meta">${x.a?`<span><button class="lk" data-k="q" data-v="${esc(x.a)}">${esc(x.a)}</button>${x.zh?`（${esc(x.zh)}）`:''}</span>`:''}<span>${r.y||'年份不明'}${x.se>=0&&r.y===x.y?' '+SEASON[x.se].slice(0,2):''}</span>${x.mf>=0?`<span>${FORMAT[x.mf]}</span>`:''}${x.src?`<span>${SRC[x.src]}</span>`:''}</p></div><div class="act"><a class="${r.v?'play':''}" data-yt="${esc(r.id)}" href="${r.v?'https://www.youtube.com/watch?v='+esc(r.v):find('yt',q)}" target="_blank" rel="noopener">${r.v?'▶ 播放':'YouTube'}</a><a href="${find('bili',q)}" target="_blank" rel="noopener">Bilibili</a><a href="https://open.spotify.com/search/${encodeURIComponent([r.s,who(r)].filter(Boolean).join(' '))}" target="_blank" rel="noopener">Spotify</a>${src?`<a href="${esc(src[0])}" target="_blank" rel="noopener">${src[1]}</a>`:''}<button class="fav" aria-pressed="${f}" aria-label="收藏 ${esc(r.s)}">${f?'♥':'♡'}</button></div></li>`;
+}
+function draw(){$('list').innerHTML=view.slice(0,shown).map(item).join('');$('more').hidden=view.length<=shown;$('more').textContent=`顯示更多（還有 ${num(view.length-shown)} 首）`;$('empty').hidden=view.length>0}
+function render(keep){
+ const w=words();if(!keep)shown=STEP;
+ view=rows.filter(r=>test(r,'',w)).sort(SORT[S.sort]);
+ // 有輸入文字時，歌名相符的排前面
+ if(w.length&&S.sort==='new'){const q=norm(S.q),rank=r=>{const a=norm(r.s),b=norm(r.ro);return a===q||b===q?0:a.startsWith(q)||b.startsWith(q)?1:a.includes(q)||b.includes(q)?2:r.h.includes(q)?3:4};view=view.map(r=>[rank(r),r]).sort((a,b)=>a[0]-b[0]).map(z=>z[1])}$('count').textContent=`符合 ${num(view.length)} 首`;
+ counts(w);
+ const tag=[];if(S.q)tag.push(['q','',`「${S.q}」`]);
+ for(const g of GROUPS){const left=new Set(S[g.k]);
+  if(g.years)for(const d of new Set(g.years.map(y=>Math.floor(y/10)*10))){const l=g.years.filter(y=>Math.floor(y/10)*10===d).map(String);if(l.every(y=>left.has(y))){l.forEach(y=>left.delete(y));tag.push(['dec',d,d+' 年代'])}}
+  for(const v of left)tag.push([g.k,v,(/^(co|ly|am)$/.test(g.k)?g.t+'：':'')+label(g,v)])}
+ $('active').innerHTML=tag.map(([k,v,t])=>`<button data-k="${k}" data-v="${esc(v)}" aria-label="取消 ${esc(t)}">${esc(t)} ×</button>`).join('')+(tag.length>1?'<button data-k="all">全部清除</button>':'');
+ draw();save();
+}
+function save(){
+ if(!web)return;const p=new URLSearchParams();if(S.q)p.set('q',S.q);if(S.sort!=='new')p.set('sort',S.sort);if(S.all)p.set('all','1');
+ for(const g of GROUPS)if(S[g.k].size)p.set(g.k,[...S[g.k]].map(v=>g.people?D.people[v][0]:v||'none').join('~'));
+ const s=p.toString();try{history.replaceState(null,'',s?'#'+s:location.pathname)}catch{}
+}
+function restore(){
+ if(!web)return;const p=new URLSearchParams(location.hash.slice(1));S.q=p.get('q')||'';S.all=p.get('all')==='1';if(SORT[p.get('sort')])S.sort=p.get('sort');
+ for(const g of GROUPS){S[g.k]=new Set();for(const v of (p.get(g.k)||'').split('~').filter(Boolean)){const t=g.people?String(D.people.findIndex(x=>x[0]===v)):v==='none'?'':v;if(g.people?t!=='-1':g.opts.some(o=>o[0]===t))S[g.k].add(t)}}
+ $('q').value=S.q;$('sort').value=S.sort;if(GROUPS.some(g=>g.more&&S[g.k].size))$('more-f').open=true;
+}
+
+/* ---------- 播放 ---------- */
+// YouTube 只允許正式網址嵌入播放；直接打開檔案時改開小視窗
+const embed=web&&/^https?:$/.test(location.protocol);let api,yt;
+const ready=()=>api??=new Promise((ok,no)=>{window.onYouTubeIframeAPIReady=()=>ok(window.YT);const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{api=null;no()};document.head.append(s)});
+function stop(){try{yt?.destroy()}catch{}yt=null;$('screen').textContent=''}
+function play(r){
+ const q=query(r);stop();$('player').hidden=false;$('p-t').textContent=[r.s,who(r)].filter(Boolean).join(' － ');$('p-y').href=find('yt',q);$('p-b').href=find('bili',q);
+ const fail=()=>{stop();$('screen').innerHTML='<p>這支影片無法在這裡播放，請用下面的連結搜尋。</p>'};
+ const box=document.createElement('div');$('screen').append(box);
+ ready().then(Y=>{if(!box.isConnected)return;yt=new Y.Player(box,{videoId:r.v,width:'100%',height:'100%',playerVars:{autoplay:1,playsinline:1,rel:0},events:{onReady:e=>e.target.playVideo(),onError:fail}})}).catch(fail);
+}
+function openYT(e,a){
+ if(e.ctrlKey||e.metaKey||e.shiftKey)return;const r=rows.find(r=>r.id===a.dataset.yt);
+ if(embed&&r.v){e.preventDefault();play(r);return}
+ if(!web)return; // 在 Claude 裡由 Claude 開啟連結
+ const W=Math.min(1000,screen.availWidth),H=Math.min(700,screen.availHeight),w=window.open(a.href,'anisong-yt',`popup,width=${W},height=${H},left=${(screen.availWidth-W)/2|0},top=${(screen.availHeight-H)/2|0}`);
+ if(w){e.preventDefault();w.focus()}
+}
+
+/* ---------- 操作 ---------- */
+let timer;const later=f=>{clearTimeout(timer);timer=setTimeout(f,180)};
+function setDec(d,on){for(const y of GROUPS.find(g=>g.years).years)if(Math.floor(y/10)*10===+d)S.y[on?'add':'delete'](String(y))}
+function bind(){
+ $('q').oninput=()=>{S.q=$('q').value.trim();later(()=>render())};
+ $('sort').onchange=()=>{S.sort=$('sort').value;render()};
+ $('more').onclick=()=>{shown+=STEP;draw()};
+ $('rand').onclick=()=>{if(!view.length)return;const i=Math.floor(Math.random()*view.length),r=view.splice(i,1)[0];view.unshift(r);draw();const li=$('list').children[0];li.classList.add('pick');li.scrollIntoView({block:'center'})};
+ $('filters').addEventListener('change',e=>{const i=e.target;if(i.type!=='checkbox')return;if(i.id==='all')S.all=i.checked;else if(i.dataset.dec)setDec(i.dataset.dec,i.checked);else S[i.dataset.k][i.checked?'add':'delete'](i.value);render()});
+ $('filters').addEventListener('input',e=>{if(e.target.id.startsWith('f-'))later(()=>counts(words()))});
+ $('active').onclick=e=>{const b=e.target.closest('button');if(!b)return;const{k,v}=b.dataset;if(k==='q'||k==='all'){S.q='';$('q').value=''}if(k==='dec')setDec(v,false);else if(k==='all'){for(const g of GROUPS)S[g.k].clear();S.all=false}else if(k!=='q')S[k].delete(v);render()};
+ $('p-x').onclick=()=>{stop();$('player').hidden=true};
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('player').hidden)$('p-x').click()});
+ $('list').onclick=e=>{const a=e.target.closest('a[data-yt]');if(a)return openYT(e,a);const b=e.target.closest('button');if(!b)return;
+  if(b.classList.contains('fav')){const id=b.closest('li').dataset.id,on=!favs.has(id);favs[on?'add':'delete'](id);try{localStorage.setItem('favs3',JSON.stringify([...favs]))}catch{}b.textContent=on?'♥':'♡';b.setAttribute('aria-pressed',on);if(S.mk.has('fav'))render(true);return}
+  if(b.dataset.k==='q'){S.q=b.dataset.v;$('q').value=S.q}else{S[b.dataset.k].add(b.dataset.v)}render();scrollTo(0,0)};
+ addEventListener('hashchange',()=>{restore();render()});
+}
+(async()=>{
+ try{const el=$('data');D=el?JSON.parse(el.textContent):await(await fetch('data.json')).json()}
+ catch(e){console.error(e);$('status').textContent='歌曲資料讀取失敗，請重新整理頁面。';return}
+ prepare();panel();bind();restore();render();
+ const a=D.anime.length;$('status').textContent=`收錄 ${num(rows.length)} 首、${num(a)} 部動畫，更新於 ${new Date(D.date).toLocaleDateString('zh-TW',{dateStyle:'long'})}`;
+})();
+}
+</script>
+</body>
+</html>

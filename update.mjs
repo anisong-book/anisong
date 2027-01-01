@@ -1,0 +1,125 @@
+// 每天自動執行：抓取最新資料，產生 data.json。任何一步失敗就停止，網站會保留前一天的版本。
+import fs from 'node:fs';
+import * as OpenCC from 'opencc-js';
+import { build, stripSeason, linkTargets, videosIn } from './build.mjs';
+import { extract } from './extract.mjs';
+const UA = `AnisongBook/1.0 (${process.env.SITE_CONTACT || 'https://github.com'})`;
+const SPEED = +(process.env.SPEED ?? 1);           // 測試用，正式執行請維持 1
+const wait = ms => new Promise(r => setTimeout(r, ms * SPEED));
+async function ask(url, { body, tries = 8, pause = 3000 } = {}) {
+  for (let i = 0; ; i++) {
+    try {
+      const r = await fetch(url, { method: body ? 'POST' : 'GET', headers: { 'User-Agent': UA, Accept: 'application/json', ...(body && { 'Content-Type': 'application/json' }) }, body: body && JSON.stringify({ query: body }) });
+      if (r.status === 429) { await wait((+r.headers.get('retry-after') || 30) * 1000); throw Error('429'); }
+      if (!r.ok) throw Error('HTTP ' + r.status);
+      const j = await r.json(); if (j.error || (body && !j.data)) throw Error(JSON.stringify(j.error || j.errors).slice(0, 200));
+      return j;
+    } catch (e) { if (i >= tries) throw Error(`${new URL(url).host}: ${e.message}`); await wait(pause + i * 1000); }
+  }
+}
+/* AnimeThemes：OP、ED */
+const yt = {};                                     // AnimeThemes 附的官方影片
+async function getThemes() {
+  const Q = 'id title{romaji english native} season format synonyms{text} series{nodes{title{romaji}}} resourcesV2{site externalId} themes{id type sequence group{name} song{title{romaji native} resourcesV2{site link} staff{role as relevance artist{name{main native}}}}}';
+  const who = s => { const n = s.artist.name; return [n.native || n.main, n.native && n.native !== n.main ? n.main : '', s.as || '']; }, out = [];
+  for (let y = 1963; y <= new Date().getFullYear() + 1; y++) {
+    const l = []; let c = '';
+    do {
+      const d = (await ask('https://graphql.animethemes.moe/', { body: `{animeConnection(pagination:{first:100${c ? `,after:"${c}"` : ''}},filter:{year:${y}},sort:[ID_DESC]){nodes{${Q}} pageInfo{hasNextPage endCursor}}}` })).data.animeConnection;
+      l.push(...d.nodes); c = d.pageInfo.hasNextPage ? d.pageInfo.endCursor : ''; await wait(700);
+    } while (c);
+    out.push([y, l.filter(a => a.themes.length).map(a => {
+      const id = s => a.resourcesV2.find(r => r.site === s && r.externalId)?.externalId || 0;
+      return { id: a.id, a: a.title.romaji, n: a.title.native || '', e: a.title.english || '', sy: a.synonyms.map(x => x.text), se: a.season || '', mf: a.format || '', sr: a.series.nodes.map(x => x.title.romaji), al: id('ANILIST'), mal: id('MAL'),
+        th: a.themes.map(t => { const links = (t.song?.resourcesV2 || []).filter(r => /^YOUTUBE/.test(r.site)).map(r => r.link); if (links.length) yt[t.id] = links; const st = (t.song?.staff || []).slice().sort((p, q) => p.relevance - q.relevance), by = (...r) => st.filter(s => r.includes(s.role)).map(who); return { id: t.id, ty: t.type, q: t.sequence || 0, gr: t.group?.name || '', s: t.song?.title.romaji || '', n: t.song?.title.native || '', p: by('Performance', 'Featuring'), c: by('Composition'), l: by('Lyrics'), m: by('Arrangement') }; }) };
+    })]);
+  }
+  return out;
+}
+/* Wikidata：日文名、中文名、原作種類、對應的維基頁面 */
+async function getWikidata() {
+  const q = async s => (await ask('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(s), { pause: 15000 })).results.bindings;
+  const v = x => x?.value || '', art = x => decodeURIComponent(v(x.art).split('/wiki/')[1]).replace(/_/g, ' '), lab = {}, base = {}, opt = ['ja', 'zh-tw', 'zh-hant', 'zh'].map((l, i) => `OPTIONAL{?i rdfs:label ?l${i} FILTER(lang(?l${i})="${l}")}`).join(' ');
+  const at = k => lab[k] ??= { ja: '', zh: '', p: [] };
+  for (const x of await q(`SELECT ?mal ?l0 ?l1 ?l2 ?l3 ?art WHERE{?i wdt:P4086 ?mal. ${opt} OPTIONAL{?art schema:about ?i; schema:isPartOf <https://ja.wikipedia.org/>}}`)) { const o = at(v(x.mal)); o.ja ||= v(x.l0); o.zh ||= v(x.l1) || v(x.l2) || v(x.l3); if (x.art) o.p.push(art(x)); }
+  for (const x of await q('SELECT DISTINCT ?mal ?art WHERE{?i wdt:P4086 ?mal. {?i wdt:P144 ?b}UNION{?i wdt:P179 ?b}UNION{?i wdt:P8345 ?b} ?art schema:about ?b; schema:isPartOf <https://ja.wikipedia.org/>}')) at(v(x.mal)).p.push(art(x));
+  for (const x of await q('SELECT ?mal ?t WHERE{?i wdt:P4086 ?mal; wdt:P144 ?b. ?b wdt:P31 ?t}')) (base[v(x.mal)] ??= []).push(v(x.t).split('/').pop());
+  const titles = {};
+  for (const t of ['Q134556', 'Q7366', 'Q105543609']) for (const c of ['wdt:P495 wd:Q17', 'wdt:P407 wd:Q5287']) {
+    for (const x of await q(`SELECT ?ja ?en (GROUP_CONCAT(?p;separator="|") AS ?ps) WHERE{ ?i wdt:P31 wd:${t}; ${c}. ?i rdfs:label ?ja FILTER(lang(?ja)="ja") ?i rdfs:label ?en FILTER(lang(?en)="en") OPTIONAL{?i wdt:P175 ?q. ?q rdfs:label ?p FILTER(lang(?p)="ja")} } GROUP BY ?i ?ja ?en`)) titles[v(x.ja) + v(x.ps)] = [v(x.ja), v(x.en), v(x.ps)];
+    await wait(1500);
+  }
+  return { lab, base, titles: Object.values(titles).filter(t => /[\u3040-\u30ff\u4e00-\u9fff]/.test(t[0]) && !/[\u3040-\u30ff\u4e00-\u9fff]/.test(t[1])) };
+}
+/* 日文維基百科：挿入歌、作品類型 */
+async function getWiki(themes, lab) {
+  const want = new Set();
+  for (const [, l] of themes) for (const a of l) { const w = lab[a.mal]; if (w?.p.length) w.p.forEach(p => want.add(p)); else { const n = a.n || w?.ja; if (n) { const s = stripSeason(n); if (s && !/[|#<>\[\]{}]/.test(s)) want.add(s); } } }
+  const T = [...want], pages = {}, redir = {};
+  for (let i = 0; i < T.length; i += 25) {
+    let cont = {};
+    do {
+      const j = await ask('https://ja.wikipedia.org/w/api.php?' + new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', maxlag: '5', prop: 'revisions', rvprop: 'content', rvslots: 'main', redirects: '1', titles: T.slice(i, i + 25).join('|'), ...cont }));
+      for (const r of [...(j.query?.normalized || []), ...(j.query?.redirects || [])]) redir[r.from] = r.to;
+      for (const p of j.query?.pages || []) { const t = p.revisions?.[0]?.slots.main.content; if (t) pages[p.title] = extract(t); }
+      cont = j.continue; await wait(500);
+    } while (cont);
+  }
+  return { pages, redir };
+}
+/* 日文維基百科歌曲條目：官方影片 */
+async function getVideos(wiki) {
+  const T = [...new Set(Object.values(wiki.pages).flatMap(p => linkTargets(p.ex)))], mv = {}, redir = {};
+  for (let i = 0; i < T.length; i += 40) {
+    let cont = {};
+    do {
+      const j = await ask('https://ja.wikipedia.org/w/api.php?' + new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', maxlag: '5', prop: 'revisions', rvprop: 'content', rvslots: 'main', redirects: '1', titles: T.slice(i, i + 40).join('|'), ...cont }));
+      for (const r of [...(j.query?.normalized || []), ...(j.query?.redirects || [])]) redir[r.from] = r.to;
+      for (const p of j.query?.pages || []) { const v = videosIn(p.revisions?.[0]?.slots.main.content || ''); if (v.length) mv[p.title] = v; }
+      cont = j.continue; await wait(500);
+    } while (cont);
+  }
+  return { mv, redir, yt };
+}
+/* MusicBrainz：OST（每次查詢最多 500 筆，所以依年份分批） */
+async function getOst() {
+  const A = 'secondarytype:soundtrack AND (tag:anime OR releasegroup:"TVアニメ" OR releasegroup:アニメ OR releasegroup:"the animation")', out = {}, Y = new Date().getFullYear() + 1;
+  const parts = [['ins', '(releasegroup:"挿入歌" OR releasegroup:"劇中歌")'], ['p1900', A + ' AND firstreleasedate:[1900 TO 1999]']];
+  for (let y = 2000; y <= Y; y += 3) parts.push(['p' + y, `${A} AND firstreleasedate:[${y} TO ${y + 2}]`]);
+  for (const [k, q] of parts) {
+    out[k] = [];
+    for (let off = 0, n = 1; off < n && off < 500; off += 100) {
+      const j = await ask(`https://musicbrainz.org/ws/2/release-group?fmt=json&limit=100&offset=${off}&query=${encodeURIComponent(q)}`, { tries: 20, pause: 1500 }); n = j.count;
+      for (const r of j['release-groups']) out[k].push({ id: r.id, s: r.title, d: r['first-release-date'] || '', tags: (r.tags || []).map(t => t.name), c: (r['artist-credit'] || []).map(c => [c.name, (c.artist.aliases || []).find(a => a.locale === 'en')?.name || '']) });
+      await wait(1300);
+    }
+  }
+  return out;
+}
+/* 新出現的作品才向 AniList 確認是否為成人作品或非日本作品；不儲存其他資料 */
+async function getBlocked(themes, known) {
+  const ids = [...new Set(themes.flatMap(([, l]) => l.map(a => a.al)).filter(i => i && !known.has(i)))], bad = [];
+  for (let i = 0; i < ids.length; i += 200) {
+    const c = ids.slice(i, i + 200);
+    for (let p = 1, more = true; more; p++) {
+      const one = (n, f) => `${n}:Page(page:${p},perPage:50){pageInfo{hasNextPage} media(id_in:[${c}],type:ANIME,${f}){id}}`;
+      const d = (await ask('https://graphql.anilist.co', { body: `{${one('x', 'isAdult:true')} ${['CN', 'KR', 'TW'].map(k => one(k, `countryOfOrigin:"${k}"`)).join(' ')}}` })).data;
+      more = Object.values(d).some(v => v.pageInfo.hasNextPage); for (const v of Object.values(d)) bad.push(...v.media.map(m => m.id)); await wait(9000);
+    }
+  }
+  return bad;
+}
+const prev = JSON.parse(fs.readFileSync('data.json')), first = JSON.parse(fs.readFileSync('blocklist.json'));
+const log = (k, n) => console.log(new Date().toISOString().slice(11, 19), k, n);
+const themes = await getThemes(); log('動畫', themes.reduce((n, [, l]) => n + l.length, 0));
+const block = [...first, ...await getBlocked(themes, new Set([...first, ...prev.anime.map(a => a[10])]))]; log('排除', block.length);
+const { lab, base, titles } = await getWikidata(); log('Wikidata', Object.keys(lab).length);
+const wiki = await getWiki(themes, lab); log('維基頁面', Object.keys(wiki.pages).length);
+const video = await getVideos(wiki); log('影片條目', Object.keys(video.mv).length);
+const ost = await getOst(); log('OST', Object.values(ost).flat().length);
+const data = build({ themes, wd: { lab, base, titles, block, ost }, wiki, video, toTW: OpenCC.Converter({ from: 'cn', to: 'twp' }), date: new Date().toISOString() });
+const count = d => d.songs.reduce((c, s) => (c[s[2]]++, c), [0, 0, 0, 0]), a = count(prev), b = count(data);
+log('OP／ED／劇中歌／OST', b.join('／') + '（上次 ' + a.join('／') + '）');
+// 某一類突然少了兩成以上，多半是來源出錯，不要覆蓋
+if (b.some((n, i) => n < a[i] * .8)) throw Error('資料量異常減少，保留上一版');
+fs.writeFileSync('data.json', JSON.stringify(data));
