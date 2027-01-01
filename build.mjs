@@ -82,13 +82,18 @@ export function readAs(jp, ro) {
 /* ---------- YouTube 影片 ---------- */
 export const videosIn = t => [...t.matchAll(/\{\{\s*YouTube(?: ?\|| *動画\|)\s*(?:id\s*=|1\s*=)?\s*([\w-]{11})\s*(?:\|([^{}]{0,200}))?\}\}/gi)].map(m => [m[1], (m[2] || '').slice(0, 120)]).slice(0, 12);
 const ytId = u => u.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/)?.[1] || '';
-const SKIP = /teaser|trailer|ティザー|トレーラー|予告|試聴|クロスフェード|XFD|\bspot\b|CM|メイキング|making|コメント|インタビュー|踊ってみた|弾いてみた|dance practice|instrumental|インスト|カラオケ|medley|メドレー/i;
-function pickVideo(list, title) {
-  const k = norm(title); if (!list || k.length < 1) return '';
-  const ok = list.filter(([, l]) => !SKIP.test(l)), hit = ok.filter(([, l]) => norm(plain(l)).includes(k));
-  const full = hit.find(([, l]) => !/short|ショート|live|ライブ/i.test(l)) || hit[0];
-  return full?.[0] || '';
+const NOT = /teaser|trailer|ティザー|トレーラー|トレーラ$|予告|クロスフェード|XFD|\bspot\b|メイキング|making|コメント|インタビュー|踊ってみた|弾いてみた|dance practice|instrumental|インスト|カラオケ|off ?vocal|medley|メドレー|記念PV|番宣|発売CM|スピンオフ|カバー|cover|\d{1,2} ?秒/i;
+// f 完整版、m 官方 MV、t TV 版或短版、l 現場版、u 看不出來、n 不是這首歌的影片
+export function videoClass(title, author = '') {
+  const t = title.normalize('NFKC');
+  if (NOT.test(t)) return 'n';
+  if (/short|ショート|tv ?(size|サイズ|ver|edit)|ノンクレジット|ノンテロップ|creditless|\bNC ?(OP|ED)|第?\d+話|(OP|ED|オープニング|エンディング)(主題歌)?(映像|ムービー|アニメ)|(opening|ending) (movie|video|animation)|youtube edit|ワンコーラス|視聴|試聴|1番|挿入歌ver/i.test(t)) return 't';
+  if (/\bfull\b|フル(サイズ|コーラス|バージョン|ver|尺)|完全版/i.test(t)) return 'f';
+  if (/music ?video|(^|[^a-z])MV([^a-z]|$)|ミュージック・?ビデオ|music clip|official video|lyric|リリックビデオ|ビデオクリップ/i.test(t)) return 'm';
+  if (/(?<!love )\blive\b|(?<!ラブ)ライブ(?!!|！)|FIRST TAKE|コンサート|tour\b/i.test(t.replace(/love ?live|ラブライブ/gi, '')) || author === 'THE FIRST TAKE') return 'l';
+  return / - Topic$/.test(author) ? 'f' : 'u';
 }
+const RANK = 'fmutl';
 
 /* ---------- 類型與改編來源 ---------- */
 export const GENRES = [
@@ -133,6 +138,23 @@ function matcher(list) {
   };
 }
 
+/* ---------- 中文作品名 ---------- */
+const NUM = '零一二三四五六七八九十';
+// 日文名＝維基條目名（＋季數或副標）時，用中文條目名組出中文作品名
+export function zhName(jp, pages, zh) {
+  const J = (jp || '').normalize('NFKC').trim();
+  for (const p of pages) {
+    const base = p.replace(/ \([^)]*\)$/, '').normalize('NFKC').trim(), z = (zh[p] || '').replace(/\s*[（(][^）)]*[）)]$/, '').trim();
+    if (!z || /[\u3040-\u30ff]/.test(z) || !J.toLowerCase().startsWith(base.toLowerCase())) continue;
+    const rest = J.slice(base.length); if (!rest) return z;
+    if (/^[\p{L}\p{N}]/u.test(rest) && /[\p{L}\p{N}]$/u.test(base) && !/^(\d|第)/.test(rest)) continue;
+    const m = rest.match(/^\s*(?:第([\d一二三四五六七八九十]+)(?:期|シリーズ|シーズン)|(\d+)(?:st|nd|rd|th) season|season ?(\d+)|シーズン ?(\d+))\s*(.*)$/i);
+    if (m) { const n = m[1] || m[2] || m[3] || m[4], tail = m[5].replace(/^第(\d)クール$/, '第$1部分'); return /[\u3040-\u30ff]/.test(tail) ? '' : `${z} 第${NUM[+n] || n}季${tail ? ' ' + tail : ''}`; }
+    return /[\u3040-\u30ff]/.test(rest) ? '' : z + rest;
+  }
+  return '';
+}
+
 /* ---------- 組合 ---------- */
 export function build({ themes, wd, wiki, video = { mv: {}, redir: {}, yt: {} }, toTW = s => s, date }) {
   const block = new Set(wd.block), animes = [], songs = [], people = [], pid = new Map();
@@ -148,7 +170,7 @@ export function build({ themes, wd, wiki, video = { mv: {}, redir: {}, yt: {} },
     const pages = t.map(k => wiki.pages[k]);
     if (pages.some(p => p.cats.some(c => /^(アダルトアニメ|成人向けアニメ)/.test(c)))) { bad.push(x); continue; }
     const txt = pages.slice(0, 2).flatMap(p => [...p.cats.filter(c => /アニメ|漫画$/.test(c) && !/レーベル|文庫|コミックス/.test(c)), ...p.info.map(i => plain(i[3]))]).join('|');
-    let zh = w.zh && !/[\u3040-\u30ff]/.test(w.zh) && CJK.test(w.zh) ? toTW(w.zh) : ''; if (norm(zh) === norm(jp)) zh = '';
+    const pz = zhName(jp, t, wiki.zh || {}); let zh = pz ? toTW(pz) : w.zh && !/[\u3040-\u30ff]/.test(w.zh) && CJK.test(w.zh) ? toTW(w.zh).replace(/\s*第一季$/, '') : ''; if (norm(zh) === norm(jp)) zh = '';
     Object.assign(x, { i: animes.length, jp: jp || a.a, zh, src: sourceOf(wd.base[a.mal] || [], pages), g: GENRES.flatMap(([, re], i) => re.test(txt) ? [i] : []), pg: t[0] || '' });
     for (const k of t) byPage.has(k) ? byPage.get(k).push(x) : byPage.set(k, [x]);
     animes.push(x);
@@ -174,8 +196,9 @@ export function build({ themes, wd, wiki, video = { mv: {}, redir: {}, yt: {} },
   let wikiN = 0;
   const byAnime = new Map(); for (const s of songs) byAnime.has(s[1]) ? byAnime.get(s[1]).push(s) : byAnime.set(s[1], [s]);
   const nmOf = l => new Set(l.flatMap(i => people[i].map(norm)).filter(Boolean));
-  const vid = new Map(), watch = (s, w) => { if (vid.has(s) || !w.lk) return; let p = w.lk; for (let i = 0; i < 3 && video.redir[p]; i++) p = video.redir[p]; const v = pickVideo(video.mv[p], w.t); if (v) vid.set(s, v); };
-  for (const s of songs) { const v = (video.yt[s[0].slice(1)] || []).map(ytId).find(Boolean); if (v) vid.set(s, v); }
+  const cand = new Map(), add = (s, id, label, sure) => { const l = cand.get(s) || cand.set(s, []).get(s); if (id && !l.some(c => c.id === id)) l.push({ id, label, sure }); };
+  const watch = (s, w) => { if (!w.lk) return; let p = w.lk; for (let i = 0; i < 3 && video.redir[p]; i++) p = video.redir[p]; const k = norm(w.t); for (const [id, l] of video.mv[p] || []) if (!NOT.test(l) && norm(plain(l)).includes(k)) add(s, id, l); };
+  for (const s of songs) for (const u of video.yt[s[0].slice(1)] || []) add(s, ytId(u), '', true);
   const fill = (s, w) => { watch(s, w); if (!s[6] && CJK.test(w.t) && !CJK.test(s[5])) { s[6] = s[5]; s[5] = w.t; named++; } if (!s[7].length) s[7] = PP(w.p); if (!s[9].length) s[9] = PP(w.c); if (!s[10].length) s[10] = PP(w.l); if (!s[11].length) s[11] = PP(w.m); };
   for (const [pg, l] of byPage) {
     const W = parseSongs(wiki.pages[pg].ex);
@@ -211,19 +234,28 @@ export function build({ themes, wd, wiki, video = { mv: {}, redir: {}, yt: {} },
     songs.push(['o' + o.id, x ? x.i : -1, k === 'ins' ? 2 : 3, 0, k === 'ins' ? '專輯' : '', o.s, '', k === 'ins' ? who : [], '', k === 'ins' ? [] : who, [], [], '', y]);
   }
   // 影片說明同時寫到歌名和歌手時，也採用
-  const pool = Object.entries(video.mv).flatMap(([p, l]) => l.filter(([, t]) => !SKIP.test(t)).map(([id, t]) => ({ id, n: norm(plain(t)), pg: norm(p), base: norm(p.replace(/ \(.*\)$/, '')) })));
+  const pool = Object.entries(video.mv).flatMap(([p, l]) => l.filter(([, t]) => !NOT.test(t)).map(([id, t]) => ({ id, t, n: norm(plain(t)), pg: norm(p), base: norm(p.replace(/ \(.*\)$/, '')) })));
   const same = new Map(); for (const s of songs) if (s[2] !== 3) for (const t of new Set([s[5], s[6]].map(norm))) (same.get(t) || same.set(t, new Set()).get(t)).add(s[7].join());
   for (const s of songs) {
-    if (vid.has(s) || s[2] === 3 || s[4] || !s[7].length) continue;
+    if (s[2] === 3 || s[4] || !s[7].length) continue;
     const names = [...nmOf(s[7])].filter(n => n.length > 2), ts = [s[5], s[6]].map(norm).filter(t => t.length > 2); if (!names.length || !ts.length) continue;
-    const h = pool.find(v => ts.some(t => v.n.includes(t)) && names.some(n => v.n.includes(n) || v.pg.includes(n))) || pool.find(v => v.base.length > 5 && v.base === v.n && ts.includes(v.base) && same.get(v.base).size === 1);
-    if (h) vid.set(s, h.id);
+    for (const v of pool) if ((ts.some(t => v.n.includes(t)) && names.some(n => v.n.includes(n) || v.pg.includes(n))) || (v.base.length > 5 && v.base === v.n && ts.includes(v.base) && same.get(v.base).size === 1)) add(s, v.id, v.t);
   }
-  for (const s of songs) if (vid.has(s)) s[14] = vid.get(s);
+  // 依影片的實際標題判斷版本，完整版優先；不能嵌入、已刪除或標題對不上的不採用
+  const M = video.meta || {}; let videoN = 0;
+  for (const [s, l] of cand) {
+    const ts = [s[5], s[6]].map(norm).filter(Boolean);
+    const ok = l.flatMap(c => {
+      const m = M[c.id]; if (typeof m === 'number') return [];
+      if (m && !c.sure && !ts.some(t => norm(m[0]).includes(t))) return [];
+      const k = m ? videoClass(m[0], m[1]) : videoClass(c.label); return k === 'n' ? [] : [[RANK.indexOf(k), c.id, k]];
+    }).sort((a, b) => a[0] - b[0])[0];
+    if (ok) { s[14] = ok[1]; s[15] = ok[2]; videoN++; }
+  }
   const SE = { WINTER: 0, SPRING: 1, SUMMER: 2, FALL: 3 }, MF = ['TV', 'TV_SHORT', 'MOVIE', 'OVA', 'ONA', 'SPECIAL'];
   return {
     date, genres: GENRES.map(g => g[0]), people,
     anime: animes.map(x => [x.jp, x.a.a === x.jp ? '' : x.a.a, x.zh, uniq([x.a.e, ...x.a.sy].filter(s => s.length < 60)).join('|'), x.y, SE[x.a.se] ?? -1, MF.indexOf(x.a.mf), x.src, x.g, x.a.sr.join('|'), x.a.al, x.pg]),
-    songs, stats: { wikiN, named, video: vid.size }
+    songs, candidates: [...new Set([...cand.values()].flat().map(c => c.id))], stats: { wikiN, named, video: videoN }
   };
 }

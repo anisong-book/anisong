@@ -67,6 +67,39 @@ async function getWiki(themes, lab) {
   }
   return { pages, redir };
 }
+/* 中文維基百科：中文作品名（台灣用字） */
+async function getChinese(pages) {
+  const P = Object.keys(pages), link = {}, zh = {};
+  for (let i = 0; i < P.length; i += 50) {
+    let cont = {};
+    do { const j = await ask('https://ja.wikipedia.org/w/api.php?' + new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', maxlag: '5', prop: 'langlinks', lllang: 'zh', lllimit: '500', titles: P.slice(i, i + 50).join('|'), ...cont })); for (const p of j.query?.pages || []) if (p.langlinks) link[p.title] = p.langlinks[0].title; cont = j.continue; await wait(400); } while (cont);
+  }
+  const T = [...new Set(Object.values(link))], tw = {};
+  for (let i = 0; i < T.length; i += 50) {
+    const c = T.slice(i, i + 50), j = await ask('https://zh.wikipedia.org/w/api.php?' + new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', maxlag: '5', prop: 'info', inprop: 'varianttitles', redirects: '1', titles: c.join('|') })), rd = {}, by = {};
+    for (const r of [...(j.query?.normalized || []), ...(j.query?.redirects || [])]) rd[r.from] = r.to;
+    for (const p of j.query?.pages || []) by[p.title] = p.varianttitles?.['zh-tw'] || p.title;
+    for (const x of c) { let y = x; for (let k = 0; k < 3 && rd[y]; k++) y = rd[y]; tw[x] = by[y] || x; }
+    await wait(400);
+  }
+  for (const p in link) zh[p] = tw[link[p]];
+  return zh;
+}
+/* YouTube oEmbed：影片標題與頻道，用來判斷版本和能不能嵌入。每天只查新的影片，舊的約每月重查一次 */
+async function getVideoMeta(ids, old) {
+  const meta = {}, day = Math.floor(Date.now() / 864e5), todo = []; let bad = 0;
+  for (const id of ids) { if (id in old) meta[id] = old[id]; if (!(id in old) || [...id].reduce((n, c) => n + c.charCodeAt(0), 0) % 30 === day % 30) todo.push(id); }
+  for (const id of todo) {
+    try {
+      const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id), { headers: { 'User-Agent': UA } });
+      if (r.ok) { const j = await r.json(); meta[id] = [j.title, j.author_name]; bad = 0; }
+      else if ([400, 401, 403, 404].includes(r.status)) { meta[id] = r.status; bad++; } else { await wait(20000); bad++; }
+    } catch { bad++; }
+    if (bad > 40) { console.log('YouTube 暫時不回應，其餘影片明天再查'); for (const x of todo) if (typeof meta[x] === 'number' && !(x in old)) delete meta[x]; else if (x in old) meta[x] = old[x]; break; }
+    await wait(250);
+  }
+  return meta;
+}
 /* 日文維基百科歌曲條目：官方影片 */
 async function getVideos(wiki) {
   const T = [...new Set(Object.values(wiki.pages).flatMap(p => linkTargets(p.ex)))], mv = {}, redir = {};
@@ -115,11 +148,16 @@ const themes = await getThemes(); log('動畫', themes.reduce((n, [, l]) => n + 
 const block = [...first, ...await getBlocked(themes, new Set([...first, ...prev.anime.map(a => a[10])]))]; log('排除', block.length);
 const { lab, base, titles } = await getWikidata(); log('Wikidata', Object.keys(lab).length);
 const wiki = await getWiki(themes, lab); log('維基頁面', Object.keys(wiki.pages).length);
+wiki.zh = await getChinese(wiki.pages); log('中文名', Object.keys(wiki.zh).length);
 const video = await getVideos(wiki); log('影片條目', Object.keys(video.mv).length);
 const ost = await getOst(); log('OST', Object.values(ost).flat().length);
-const data = build({ themes, wd: { lab, base, titles, block, ost }, wiki, video, toTW: OpenCC.Converter({ from: 'cn', to: 'twp' }), date: new Date().toISOString() });
+const make = () => build({ themes, wd: { lab, base, titles, block, ost }, wiki, video, toTW: OpenCC.Converter({ from: 'cn', to: 'twp' }), date: new Date().toISOString() });
+const old = fs.existsSync('video-meta.json') ? JSON.parse(fs.readFileSync('video-meta.json')) : {};
+video.meta = await getVideoMeta(make().candidates, old); log('影片', Object.keys(video.meta).length);
+const data = make(); delete data.candidates; log('可播放', data.stats.video);
 const count = d => d.songs.reduce((c, s) => (c[s[2]]++, c), [0, 0, 0, 0]), a = count(prev), b = count(data);
 log('OP／ED／劇中歌／OST', b.join('／') + '（上次 ' + a.join('／') + '）');
 // 某一類突然少了兩成以上，多半是來源出錯，不要覆蓋
 if (b.some((n, i) => n < a[i] * .8)) throw Error('資料量異常減少，保留上一版');
 fs.writeFileSync('data.json', JSON.stringify(data));
+fs.writeFileSync('video-meta.json', JSON.stringify(video.meta));

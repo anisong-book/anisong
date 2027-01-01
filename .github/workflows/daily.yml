@@ -25,9 +25,15 @@ jobs:
           node-version: 22
       - id: pages
         uses: actions/configure-pages@v5
-      - name: 取得網站上目前的資料
+      - name: 取得網站上目前的資料（比專案裡的新才採用）
+        env:
+          BASE: ${{ steps.pages.outputs.base_url }}
         run: |
-          if curl -fsSL "${{ steps.pages.outputs.base_url }}/data.json" -o live.json && node -e "if(!JSON.parse(require('fs').readFileSync('live.json')).songs.length)process.exit(1)"; then mv live.json data.json; fi
+          for f in data video-meta; do curl -fsSL "$BASE/$f.json" -o "live-$f.json" || true; done
+          node -e "
+          const fs=require('fs'),J=f=>{try{return JSON.parse(fs.readFileSync(f))}catch{return null}};
+          const a=J('live-data.json'),b=J('data.json');
+          if(a?.songs?.length&&(!b||a.date>b.date)){fs.copyFileSync('live-data.json','data.json');if(J('live-video-meta.json'))fs.copyFileSync('live-video-meta.json','video-meta.json')}"
       - name: 整理最新資料（失敗時保留原本的網站）
         if: github.event_name != 'push'
         env:
@@ -35,7 +41,7 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           node update.mjs
-      - run: mkdir public && cp index.html data.json public/
+      - run: mkdir public && cp index.html data.json video-meta.json public/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public

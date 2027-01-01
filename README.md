@@ -18,13 +18,14 @@
 |---|---|
 | `index.html` | 網站本體，篩選條件在 `GROUPS` |
 | `data.json` | 歌曲資料，由程式產生 |
+| `video-meta.json` | YouTube 影片標題，用來判斷完整版或短版 |
 | `update.mjs`、`extract.mjs`、`build.mjs` | 抓取與整理資料 |
 | `blocklist.json` | 排除的成人作品與非日本作品（AniList 編號） |
 
 ## 資料來源與授權
 
 - OP、ED：AnimeThemes。公開或營利使用前，請先確認它的使用規範。
-- 劇中歌、日文歌名、作品類型：日文維基百科，CC BY-SA 4.0。網站頁尾的標示與每首歌的條目連結請保留。
+- 劇中歌、日文歌名、作品類型、中文作品名：日文與中文維基百科，CC BY-SA 4.0。網站頁尾的標示與每首歌的條目連結請保留。
 - 改編來源、中文譯名：Wikidata，CC0。
 - 原聲帶：MusicBrainz，核心資料 CC0；標籤資料為 CC BY-NC-SA。
 - 可直接播放的影片：YouTube 官方嵌入播放器，影片編號來自 AnimeThemes 與日文維基百科。

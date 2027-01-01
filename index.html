@@ -53,7 +53,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:#b8103a;flex:none;margi
 <section id="panel" aria-label="篩選條件"><div class="in" id="filters"></div></section>
 <style>
 main{padding:18px 16px 60px}
-.bar{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.bar strong{font-size:22px;flex:1 1 170px}
+.bar{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.set{display:flex;align-items:center;gap:7px;font-size:15px;color:var(--dim)}.set select{color:var(--ink)}.bar strong{font-size:22px;flex:1 1 170px}
 #active{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}#active button{min-height:38px;font-size:14px;border-radius:20px;background:var(--on);border-color:transparent}
 #list{list-style:none;margin:0;padding:0}
 #list li{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:14px;padding:13px 0;border-top:1px solid var(--line);align-items:center}
@@ -61,29 +61,30 @@ main{padding:18px 16px 60px}
 .ty{font:400 16px/1.1 "Dela Gothic One",sans-serif;text-align:center;padding:12px 2px;border-radius:6px;background:var(--top);color:#1a1613}
 .ty1{background:#2b4bb3;color:#fff}.ty2{background:#0b6e63;color:#fff}.ty3{background:#7a1f3d;color:#fff}
 #list h2{font-size:18px;line-height:1.35;margin:0;overflow-wrap:anywhere}#list p{margin:2px 0;overflow-wrap:anywhere}
-.sub{color:var(--dim);font-size:15px;font-weight:400}.meta{color:var(--dim);font-size:14px}.meta>span{margin-inline-end:12px}
+.sub{color:var(--dim);font-size:15px;font-weight:400}.meta{color:var(--dim);font-size:14px}.meta>span{margin-inline-end:12px;display:inline-block}
 .lk{border:0;background:none;padding:0;min-height:0;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;text-align:start;font-size:inherit;color:inherit}
 .act{display:flex;gap:12px;align-items:center;font-size:14px}.act a{padding:11px 0}.fav{font-size:22px;border:0;background:none;width:44px;padding:0;color:var(--hot)}
-.act{flex-wrap:wrap}.act .play{background:#b8103a;color:#fff;text-decoration:none;border-radius:8px;padding:8px 12px;font-weight:700}
+.act{flex-wrap:wrap}.act .play{background:#b8103a;color:#fff;text-decoration:none;border-radius:8px;padding:8px 12px;font-weight:700}.act .play small{margin-inline-start:7px;padding-inline-start:7px;border-inline-start:1px solid #fff8;font-weight:500;font-size:13px}
 #player{position:fixed;inset-inline-end:16px;bottom:16px;width:min(480px,calc(100vw - 32px));background:#1a1613;color:#fff;border-radius:12px;overflow:hidden;box-shadow:0 10px 40px #0008;z-index:9}
 #player .top{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px}#player b{flex:1;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
 #player button{min-height:40px;background:none;color:#fff;border-color:#fff6;flex:none}
 #screen{aspect-ratio:16/9;background:#000;display:grid;place-items:center;text-align:center}#screen iframe{width:100%;height:100%;border:0}#screen p{padding:16px;margin:0}
-#player .alt{padding:8px 14px 12px;font-size:14px;display:flex;gap:16px;flex-wrap:wrap}#player a{color:#ffd21f}
+#p-v{margin:0;padding:9px 14px 0;font-size:14px}#player .alt{padding:6px 14px 12px;font-size:14px;display:flex;gap:16px;flex-wrap:wrap}#player a{color:#ffd21f}
 #more{width:100%;margin-top:16px}#empty{padding:30px 0;color:var(--dim)}
 footer{border-top:1px solid var(--line);padding:20px 16px;color:var(--dim);font-size:14px}
 @media(max-width:760px){#list li{grid-template-columns:54px minmax(0,1fr)}.act{grid-column:2}.ty{font-size:14px}}
 </style>
 <main class="in">
 <div class="bar"><strong id="count"></strong><button id="rand">隨機一首</button>
-<select id="sort" aria-label="排序方式"><option value="new">年份：新到舊</option><option value="old">年份：舊到新</option><option value="song">歌名</option><option value="anime">動畫名稱</option><option value="artist">歌手</option></select></div>
+<label class="set">作品名稱 <select id="names"></select></label>
+<label class="set">排序 <select id="sort" aria-label="排序方式"><option value="new">年份：新到舊</option><option value="old">年份：舊到新</option><option value="song">歌名</option><option value="anime">動畫名稱</option><option value="artist">歌手</option></select></label></div>
 <div id="active"></div>
 <ol id="list"></ol>
 <p id="empty" hidden>沒有符合所有條件的歌曲，試著取消一項勾選。</p>
 <button id="more" hidden>顯示更多</button>
 </main>
 <footer><div class="in">片頭曲與片尾曲來自 <a href="https://animethemes.moe" target="_blank" rel="noopener">AnimeThemes</a>；劇中歌與作品類型整理自<a href="https://ja.wikipedia.org" target="_blank" rel="noopener">日文維基百科</a>，依 <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hant" target="_blank" rel="noopener">CC BY-SA 4.0</a> 授權，每首附原條目連結；改編來源與中文譯名參考 <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a>；原聲帶來自 <a href="https://musicbrainz.org" target="_blank" rel="noopener">MusicBrainz</a>。本站只提供資料查詢，不存放音樂檔案。</div></footer>
-<section id="player" aria-label="播放視窗" hidden><div class="top"><b id="p-t"></b><button id="p-x">關閉</button></div><div id="screen"></div><div class="alt"><span>不是這首？</span><a id="p-y" target="_blank" rel="noopener">在 YouTube 搜尋</a><a id="p-b" target="_blank" rel="noopener">在 Bilibili 搜尋</a></div></section>
+<section id="player" aria-label="播放視窗" hidden><div class="top"><b id="p-t"></b><button id="p-x">關閉</button></div><div id="screen"></div><p id="p-v"></p><div class="alt"><span>不是這首？</span><a id="p-y" target="_blank" rel="noopener">在 YouTube 搜尋</a><a id="p-b" target="_blank" rel="noopener">在 Bilibili 搜尋</a></div></section>
 <!--DATA-->
 <script>
 {
@@ -95,6 +96,11 @@ const norm=s=>String(s??'').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{
 const TYPE=['OP 片頭曲','ED 片尾曲','劇中歌','OST 原聲帶'],BADGE=['OP','ED','劇中歌','OST'];
 const SRC={o:'動畫原創',m:'漫畫改編',n:'小說改編',g:'遊戲改編','':'來源未登錄'};
 const SEASON=['冬季 1–3 月','春季 4–6 月','夏季 7–9 月','秋季 10–12 月'],FORMAT=['TV 動畫','TV 短篇','劇場版','OVA','網路動畫','特別篇'],AUD=4;
+const VER={f:'完整版',m:'官方 MV',t:'TV 版／短版',l:'現場版',u:'版本未標示','':'尚無影片'},VTAG={f:'完整版',m:'MV',t:'短版',l:'現場版',u:''};
+// 作品名稱的顯示方式，使用者可自行切換
+const NAMES={zj:'中文（日文）',jz:'日文（中文）',z:'只顯示中文',j:'只顯示日文',r:'羅馬字'};
+let nameMode='zj';try{const m=localStorage.getItem('nameMode');if(NAMES[m])nameMode=m}catch{}
+const names=x=>{const l={zj:[x.zh,x.a],jz:[x.a,x.zh],z:[x.zh||x.a],j:[x.a],r:[x.ro||x.a]}[nameMode].filter(Boolean);return[l[0]||'',l[1]&&l[1]!==l[0]?l[1]:'']};
 let D,rows=[],view=[],shown=STEP,GROUPS=[];
 let favs=new Set();try{favs=new Set(JSON.parse(localStorage.getItem('favs3')||'[]'))}catch{}
 const S={q:'',sort:'new',all:false};
@@ -103,7 +109,7 @@ const web=!window.claude&&self===top; // 獨立網站才把篩選條件寫進網
 function prepare(){
  const nm=D.people.map(p=>norm(p.join('|'))),au0=D.genres.length-AUD;
  const A=D.anime.map(a=>({a:a[0],ro:a[1],zh:a[2],y:a[4],se:a[5],mf:a[6],src:a[7],g:a[8].filter(i=>i<au0),au:a[8].filter(i=>i>=au0),al:a[10],h:norm([a[0],a[1],a[2],a[3],a[9]].join('|'))})),none={a:'',ro:'',zh:'',y:0,se:-1,mf:-1,src:null,g:[],au:[],al:0,h:''};
- rows=D.songs.map(s=>{const x=A[s[1]]||none,y=s[13]||x.y;return{id:s[0],x,y,ty:s[2],n:s[3],gr:s[4],s:s[5],ro:s[6],ar:s[7],as:s[8],co:s[9],ly:s[10],am:s[11],pg:s[12],v:s[14]||'',h:x.h+'|'+norm(s[5])+'|'+norm(s[6])+'|'+[s[7],s[9],s[10],s[11]].flat().map(i=>nm[i]).join('|')}});
+ rows=D.songs.map(s=>{const x=A[s[1]]||none,y=s[13]||x.y;return{id:s[0],x,y,ty:s[2],n:s[3],gr:s[4],s:s[5],ro:s[6],ar:s[7],as:s[8],co:s[9],ly:s[10],am:s[11],pg:s[12],v:s[14]||'',vc:s[14]?s[15]||'u':'',h:x.h+'|'+norm(s[5])+'|'+norm(s[6])+'|'+[s[7],s[9],s[10],s[11]].flat().map(i=>nm[i]).join('|')}});
  const ys=rows.map(r=>r.y).filter(Boolean),hi=Math.max(...ys),lo=Math.min(...ys),yrs=[];for(let y=hi;y>=lo;y--)yrs.push(y);
  const opt=(l,f=(v,i)=>i)=>l.map((v,i)=>[String(f(v,i)),v]),G=D.genres.map((v,i)=>[String(i),v]);
  // k=代號，t=標題，opts=勾選項目，get=歌曲的值；要增減條件改這裡即可
@@ -116,7 +122,8 @@ function prepare(){
   {k:'g',t:'作品類型',opts:G.slice(0,au0),get:r=>r.x.g,and:1},
   {k:'au',t:'觀眾取向',opts:G.slice(au0),get:r=>r.x.au,more:1},
   {k:'ar',t:'歌手',people:1,get:r=>r.ar,more:1},{k:'co',t:'作曲',people:1,get:r=>r.co,more:1},{k:'ly',t:'作詞',people:1,get:r=>r.ly,more:1},{k:'am',t:'編曲',people:1,get:r=>r.am,more:1},
-  {k:'mk',t:'其他',opts:[['fav','我的收藏'],['who','已有歌手資料'],['zh','有中文作品名'],['noalb','不含專輯'],['play','可直接播放']],get:r=>[favs.has(r.id)&&'fav',r.ar.length&&'who',r.x.zh&&'zh',r.gr!=='專輯'&&r.ty!==3&&'noalb',r.v&&'play'],allof:1}
+  {k:'vv',t:'播放版本',opts:Object.entries(VER),get:r=>[r.vc]},
+  {k:'mk',t:'其他',opts:[['fav','我的收藏'],['who','已有歌手資料'],['zh','有中文作品名'],['noalb','不含專輯']],get:r=>[favs.has(r.id)&&'fav',r.ar.length&&'who',r.x.zh&&'zh',r.gr!=='專輯'&&r.ty!==3&&'noalb'],allof:1}
  ];
  for(const g of GROUPS)S[g.k]=new Set();
 }
@@ -127,7 +134,7 @@ const words=()=>S.q.split(/\s+/).map(norm).filter(Boolean);
 function hit(g,r){const l=g.get(r).map(String),s=S[g.k];if(g.allof||(g.and&&S.all)){for(const v of s)if(!l.includes(v))return false;return true}return l.some(v=>s.has(v))}
 function test(r,skip,w){for(const x of w)if(!r.h.includes(x))return false;for(const g of GROUPS)if(g.k!==skip&&S[g.k].size&&!hit(g,r))return false;return true}
 const cmp=new Intl.Collator('ja',{numeric:true}).compare,time=r=>r.y*10+r.x.se,tie=(a,b)=>cmp(a.x.a,b.x.a)||a.ty-b.ty||a.n-b.n||cmp(a.s,b.s),who=r=>r.ar.length?D.people[r.ar[0]][0]:'';
-const SORT={new:(a,b)=>time(b)-time(a)||tie(a,b),old:(a,b)=>(a.y?time(a):1e9)-(b.y?time(b):1e9)||tie(a,b),song:(a,b)=>cmp(a.s,b.s),anime:(a,b)=>!a.x.a-!b.x.a||tie(a,b),artist:(a,b)=>!a.ar.length-!b.ar.length||cmp(who(a),who(b))||tie(a,b)};
+const SORT={new:(a,b)=>time(b)-time(a)||tie(a,b),old:(a,b)=>(a.y?time(a):1e9)-(b.y?time(b):1e9)||tie(a,b),song:(a,b)=>cmp(a.s,b.s),anime:(a,b)=>!a.x.a-!b.x.a||cmp(names(a.x)[0],names(b.x)[0])||tie(a,b),artist:(a,b)=>!a.ar.length-!b.ar.length||cmp(who(a),who(b))||tie(a,b)};
 
 /* ---------- 篩選面板 ---------- */
 const box=(k,v,t)=>`<label><input type="checkbox" data-k="${k}" value="${esc(v)}"><span>${esc(t)}</span> <small></small></label>`;
@@ -169,7 +176,7 @@ function item(r){
  const q=query(r);
  const staff=[['作曲','co',r.co],['作詞','ly',r.ly],['編曲','am',r.am]].filter(z=>z[2].length).map(z=>`<span>${z[0]} ${P(z[1],z[2])}</span>`).join('');
  const src=r.pg?['https://ja.wikipedia.org/wiki/'+encodeURIComponent(r.pg.replace(/ /g,'_')),'維基百科']:r.id[0]==='o'?['https://musicbrainz.org/release-group/'+encodeURIComponent(r.id.slice(1)),'曲目']:x.al?['https://anilist.co/anime/'+x.al,'作品']:null;
- return `<li data-id="${esc(r.id)}"><div class="ty ty${r.ty}">${BADGE[r.ty]}${r.n||''}</div><div><h2>${esc(r.s)}${r.ro?` <span class="sub">${esc(r.ro)}</span>`:''}${r.gr?` <span class="sub">（${esc(r.gr)}）</span>`:''}</h2>${r.ty===3?'':`<p>${P('ar',r.ar)||'<span class="meta">歌手未登錄</span>'}${r.as?` <span class="meta">（角色：${esc(r.as)}）</span>`:''}</p>`}${staff?`<p class="meta">${staff}</p>`:''}<p class="meta">${x.a?`<span><button class="lk" data-k="q" data-v="${esc(x.a)}">${esc(x.a)}</button>${x.zh?`（${esc(x.zh)}）`:''}</span>`:''}<span>${r.y||'年份不明'}${x.se>=0&&r.y===x.y?' '+SEASON[x.se].slice(0,2):''}</span>${x.mf>=0?`<span>${FORMAT[x.mf]}</span>`:''}${x.src?`<span>${SRC[x.src]}</span>`:''}</p></div><div class="act"><a class="${r.v?'play':''}" data-yt="${esc(r.id)}" href="${r.v?'https://www.youtube.com/watch?v='+esc(r.v):find('yt',q)}" target="_blank" rel="noopener">${r.v?'▶ 播放':'YouTube'}</a><a href="${find('bili',q)}" target="_blank" rel="noopener">Bilibili</a><a href="https://open.spotify.com/search/${encodeURIComponent([r.s,who(r)].filter(Boolean).join(' '))}" target="_blank" rel="noopener">Spotify</a>${src?`<a href="${esc(src[0])}" target="_blank" rel="noopener">${src[1]}</a>`:''}<button class="fav" aria-pressed="${f}" aria-label="收藏 ${esc(r.s)}">${f?'♥':'♡'}</button></div></li>`;
+ return `<li data-id="${esc(r.id)}"><div class="ty ty${r.ty}">${BADGE[r.ty]}${r.n||''}</div><div><h2>${esc(r.s)}${r.ro?` <span class="sub">${esc(r.ro)}</span>`:''}${r.gr?` <span class="sub">（${esc(r.gr)}）</span>`:''}</h2>${r.ty===3?'':`<p>${P('ar',r.ar)||'<span class="meta">歌手未登錄</span>'}${r.as?` <span class="meta">（角色：${esc(r.as)}）</span>`:''}</p>`}${staff?`<p class="meta">${staff}</p>`:''}<p class="meta">${x.a?`<span><button class="lk" data-k="q" data-v="${esc(names(x)[0])}">${esc(names(x)[0])}</button>${names(x)[1]?`（${esc(names(x)[1])}）`:''}</span>`:''}<span>${r.y||'年份不明'}${x.se>=0&&r.y===x.y?' '+SEASON[x.se].slice(0,2):''}</span>${x.mf>=0?`<span>${FORMAT[x.mf]}</span>`:''}${x.src?`<span>${SRC[x.src]}</span>`:''}</p></div><div class="act"><a class="${r.v?'play':''}" data-yt="${esc(r.id)}" href="${r.v?'https://www.youtube.com/watch?v='+esc(r.v):find('yt',q)}" target="_blank" rel="noopener">${r.v?'▶ 播放'+(VTAG[r.vc]?`<small>${VTAG[r.vc]}</small>`:''):'YouTube'}</a><a href="${find('bili',q)}" target="_blank" rel="noopener">Bilibili</a><a href="https://open.spotify.com/search/${encodeURIComponent([r.s,who(r)].filter(Boolean).join(' '))}" target="_blank" rel="noopener">Spotify</a>${src?`<a href="${esc(src[0])}" target="_blank" rel="noopener">${src[1]}</a>`:''}<button class="fav" aria-pressed="${f}" aria-label="收藏 ${esc(r.s)}">${f?'♥':'♡'}</button></div></li>`;
 }
 function draw(){$('list').innerHTML=view.slice(0,shown).map(item).join('');$('more').hidden=view.length<=shown;$('more').textContent=`顯示更多（還有 ${num(view.length-shown)} 首）`;$('empty').hidden=view.length>0}
 function render(keep){
@@ -203,9 +210,12 @@ const ready=()=>api??=new Promise((ok,no)=>{window.onYouTubeIframeAPIReady=()=>o
 function stop(){try{yt?.destroy()}catch{}yt=null;$('screen').textContent=''}
 function play(r){
  const q=query(r);stop();$('player').hidden=false;$('p-t').textContent=[r.s,who(r)].filter(Boolean).join(' － ');$('p-y').href=find('yt',q);$('p-b').href=find('bili',q);
+ const len=s=>`${s/60|0}:${String(Math.round(s%60)).padStart(2,'0')}`,full=`<a href="${find('yt',[r.s,who(r),'full'].filter(Boolean).join(' '))}" target="_blank" rel="noopener">找完整版</a>`;
+ // 播放後依實際長度說明版本
+ const ver=s=>{const short=s?s<=160:r.vc==='t';$('p-v').innerHTML=(short&&r.vc!=='f'?'短版':r.vc==='u'&&s?'完整長度':VER[r.vc])+(s?`，長度 ${len(s)}`:'')+(short&&r.vc!=='f'?'　'+full:'')};ver(0);
  const fail=()=>{stop();$('screen').innerHTML='<p>這支影片無法在這裡播放，請用下面的連結搜尋。</p>'};
  const box=document.createElement('div');$('screen').append(box);
- ready().then(Y=>{if(!box.isConnected)return;yt=new Y.Player(box,{videoId:r.v,width:'100%',height:'100%',playerVars:{autoplay:1,playsinline:1,rel:0},events:{onReady:e=>e.target.playVideo(),onError:fail}})}).catch(fail);
+ ready().then(Y=>{if(!box.isConnected)return;yt=new Y.Player(box,{videoId:r.v,width:'100%',height:'100%',playerVars:{autoplay:1,playsinline:1,rel:0},events:{onReady:e=>e.target.playVideo(),onStateChange:e=>{if(e.data===1){const s=e.target.getDuration();if(s>0)ver(s)}},onError:fail}})}).catch(fail);
 }
 function openYT(e,a){
  if(e.ctrlKey||e.metaKey||e.shiftKey)return;const r=rows.find(r=>r.id===a.dataset.yt);
@@ -220,6 +230,8 @@ let timer;const later=f=>{clearTimeout(timer);timer=setTimeout(f,180)};
 function setDec(d,on){for(const y of GROUPS.find(g=>g.years).years)if(Math.floor(y/10)*10===+d)S.y[on?'add':'delete'](String(y))}
 function bind(){
  $('q').oninput=()=>{S.q=$('q').value.trim();later(()=>render())};
+ $('names').innerHTML=Object.entries(NAMES).map(([k,t])=>`<option value="${k}">${t}</option>`).join('');$('names').value=nameMode;
+ $('names').onchange=()=>{nameMode=$('names').value;try{localStorage.setItem('nameMode',nameMode)}catch{}S.sort==='anime'?render(true):draw()};
  $('sort').onchange=()=>{S.sort=$('sort').value;render()};
  $('more').onclick=()=>{shown+=STEP;draw()};
  $('rand').onclick=()=>{if(!view.length)return;const i=Math.floor(Math.random()*view.length),r=view.splice(i,1)[0];view.unshift(r);draw();const li=$('list').children[0];li.classList.add('pick');li.scrollIntoView({block:'center'})};
