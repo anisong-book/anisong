@@ -215,7 +215,7 @@ function play(r){
  const ver=s=>{const short=s?s<=160:r.vc==='t';$('p-v').innerHTML=(short&&r.vc!=='f'?'短版':r.vc==='u'&&s?'完整長度':VER[r.vc])+(s?`，長度 ${len(s)}`:'')+(short&&r.vc!=='f'?'　'+full:'')};ver(0);
  const fail=()=>{stop();$('screen').innerHTML='<p>這支影片無法在這裡播放，請用下面的連結搜尋。</p>'};
  const box=document.createElement('div');$('screen').append(box);
- ready().then(Y=>{if(!box.isConnected)return;yt=new Y.Player(box,{videoId:r.v,width:'100%',height:'100%',playerVars:{autoplay:1,playsinline:1,rel:0},events:{onReady:e=>e.target.playVideo(),onStateChange:e=>{if(e.data===1){const s=e.target.getDuration();if(s>0)ver(s)}},onError:fail}})}).catch(fail);
+ ready().then(Y=>{if(!box.isConnected)return;yt=new Y.Player(box,{videoId:r.v,width:'100%',height:'100%',playerVars:{autoplay:1,playsinline:1,rel:0},events:{onReady:e=>{const p=e.target;p.playVideo();let n=0;const t=setInterval(()=>{const s=yt===p?p.getDuration?.():-1;if(s>0)ver(s);if(s||++n>40)clearInterval(t)},250)},onError:fail}})}).catch(fail);
 }
 function openYT(e,a){
  if(e.ctrlKey||e.metaKey||e.shiftKey)return;const r=rows.find(r=>r.id===a.dataset.yt);
