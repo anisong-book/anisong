@@ -29,12 +29,12 @@ jobs:
         env:
           BASE: ${{ steps.pages.outputs.base_url }}
         run: |
-          for f in data video-meta yt-state; do curl -fsSL "$BASE/$f.json" -o "live-$f.json" || true; done
+          for f in data video-meta yt-state people-ja; do curl -fsSL "$BASE/$f.json" -o "live-$f.json" || true; done
           node -e "
           const fs=require('fs'),J=f=>{try{return JSON.parse(fs.readFileSync(f))}catch{return null}};
           const a=J('live-data.json'),b=J('data.json');
           if(a?.songs?.length&&(!b||a.date>b.date)){fs.copyFileSync('live-data.json','data.json');if(J('live-video-meta.json'))fs.copyFileSync('live-video-meta.json','video-meta.json')}
-          if(J('live-yt-state.json'))fs.copyFileSync('live-yt-state.json','yt-state.json')"
+          if(J('live-people-ja.json')?.m)fs.copyFileSync('live-people-ja.json','people-ja.json');if(J('live-yt-state.json'))fs.copyFileSync('live-yt-state.json','yt-state.json')"
       - name: 整理最新資料（失敗時保留原本的網站）
         if: github.event_name != 'push'
         env:
@@ -43,7 +43,7 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           node update.mjs
-      - run: mkdir public && cp index.html bili-videos.json fan-videos.json firebase-config.js data.json video-meta.json public/ && (cp yt-state.json public/ || true)
+      - run: mkdir public && cp index.html bili-videos.json fan-videos.json firebase-config.js data.json video-meta.json public/ && (cp yt-state.json public/ || true) && (cp people-ja.json public/ || true)
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public

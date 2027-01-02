@@ -27,6 +27,7 @@
 | `yt-priority.json` | 優先補影片的作品（日文作品名） |
 | `tables.mjs` | 讀取維基百科表格裡的主題歌 |
 | `video-fixes.json` | 人工指定的官方影片，格式「歌曲代號: YouTube 影片編號」，多支時用陣列；完整版或 TV 版由程式依標題和長度判斷 |
+| `people-ja.json` | 自動產生：羅馬字人名在 Wikidata 查到的日文名和中文名，30 天重查一次（只在網站上，不在專案裡） |
 | `yt-channels.json` | 另外要讀的授權平台頻道，只採用片頭曲、片尾曲影片 |
 | `fan-videos.json` | 預先放好的非官方影片，格式「歌曲代號: YouTube 影片編號」，只有按「沿用網友連結」才會播。代號後面加 `#t` 代表 TV 版，不加是完整版。網友分享的連結存在 Firestore 的 `links`，每首歌預設沿用的那一支存在 `linkIndex/main`；站長封鎖的影片編號在 `site/picks` 的 `block` |
 | `extra-songs.json` | 人工補充的作品與歌曲，資料來源沒收錄的寫在這裡 |

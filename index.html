@@ -174,7 +174,7 @@ const $=i=>document.getElementById(i),STEP=60,num=n=>n.toLocaleString();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 // 日文漢字、繁體、簡體視為同一個字，方便用中文搜尋
 const SAME={};for(const g of '戦戰战 撃擊击 学學 国國 剣劍剑 竜龍龙 恋戀 悪惡恶 桜櫻樱 転轉转 伝傳传 霊靈灵 続續续 双雙 気氣气 覚覺觉 両兩两 帰歸归 黒黑 来來 歳歲岁 実實实 楽樂乐 鋼钢 錬鍊炼煉 闘鬥斗 術术 廻迴回 滅灭 進进 機机 動动 風风 銀银 獣獸兽 円圓圆 単單单 声聲 変變变 対對对 鉄鐵铁 総總总 顔顏颜 発發发 絵繪绘 薬藥药 読讀读 験驗验 関關关 弾彈弹 黄黃 緑綠绿 隠隱隐 勇勇 様樣样 猫貓 団團团 姫姬 鬼鬼 歩步 聖圣 険險险 探探 魔魔 園园'.split(' '))for(const c of g)SAME[c]=g[0];
-const norm=s=>String(s??'').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]+/gu,'').replace(/[\u4e00-\u9fff]/g,c=>SAME[c]||c);
+const norm=s=>String(s??'').normalize('NFKC').toLowerCase().replace(/([\u4e00-\u9fff])々/g,'$1$1').replace(/[\s\p{P}\p{S}]+/gu,'').replace(/[\u4e00-\u9fff]/g,c=>SAME[c]||c);
 const TYPE=['OP 片頭曲','ED 片尾曲','劇中歌','OST 原聲帶'],BADGE=['OP','ED','劇中歌','OST'];
 const SRC={o:'動畫原創',m:'漫畫改編',n:'小說改編',g:'遊戲改編','':'來源未登錄'};
 const SEASON=['冬季 1–3 月','春季 4–6 月','夏季 7–9 月','秋季 10–12 月'],FORMAT=['TV 動畫','TV 短篇','劇場版','OVA','網路動畫','特別篇'],AUD=4;

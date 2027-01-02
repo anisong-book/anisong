@@ -167,11 +167,27 @@ const video = await getVideos(wiki); log('影片條目', Object.keys(video.mv).l
 const ost = await getOst(); log('OST', Object.values(ost).flat().length);
 const names = JSON.parse(fs.readFileSync('zh-names.json'));
 const reader = await makeReader(), titleFix = JSON.parse(fs.readFileSync('title-fixes.json'));
-const make = () => build({ reader, titleFix, names, themes, wd: { lab, base, titles, block, ost }, wiki, video, toTW: OpenCC.Converter({ from: 'cn', to: 'twp' }), date: new Date().toISOString() });
+// 只有羅馬字的歌手、作曲家：到 Wikidata 查日文名和中文名，查過的存起來，30 天重查一次
+const PJ = 'people-ja.json'; let pj = { t: 0, m: {} }; try { pj = JSON.parse(fs.readFileSync(PJ)); } catch {} if (Date.now() / 864e5 - pj.t > 30) pj = { t: Math.floor(Date.now() / 864e5), m: {}, old: pj.m };
+async function getPeople(data) {
+  const CJ = /[\u3040-\u30ff\u4e00-\u9fff]/, used = new Set(data.songs.flatMap(s => [...s[7], ...s[9], ...s[10], ...s[11]]));
+  const N = [...used].map(i => data.people[i]).filter(p => !CJ.test(p[0] + p[1])).map(p => p[0]).filter(n => /^[A-Za-zĀ-ž'’\-]+(?: [A-Za-zĀ-ž'’\-]+){1,2}$/.test(n) && !/[a-z][A-Z]/.test(n) && !(n in pj.m));
+  const short = n => n.replace(/uu/gi, m => m[0]).replace(/ou(?![aeiou])/g, 'o').replace(/Ou/g, 'O').replace(/oo/g, 'o').replace(/Oo/g, 'O'), vars = n => { const a = new Set([n, short(n)]); for (const x of [...a]) { const w = x.split(' '); if (w.length === 2) a.add(w[1] + ' ' + w[0]); } return [...a]; };
+  for (let i = 0; i < N.length; i += 40) {
+    const L = N.slice(i, i + 40), V = [...new Set(L.flatMap(vars))];
+    const j = await ask('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(`SELECT DISTINCT ?n ?i ?m ?ja ?zh WHERE{VALUES ?n{${V.map(x => JSON.stringify(x) + '@en').join(' ')}} {?i rdfs:label ?n BIND(1 AS ?m)}UNION{?i skos:altLabel ?n BIND(0 AS ?m)} ?i wdt:P106 ?o. VALUES ?o{${'Q177220 Q2405480 Q622807 Q488205 Q753110 Q36834 Q639669 Q33999 Q822146 Q183945 Q1198887 Q855091 Q386854 Q970153 Q55960555 Q10800557 Q10798782'.split(' ').map(x => 'wd:' + x).join(' ')}} ?i rdfs:label ?ja FILTER(lang(?ja)="ja") OPTIONAL{?i rdfs:label ?zh FILTER(lang(?zh)="zh")}}`), { pause: 15000, tries: 3 });
+    const by = {}; for (const b of j.results.bindings) (by[b.n.value] ??= []).push([b.ja.value.replace(/\s*[（(].*$/, ''), (b.zh?.value || '').replace(/\s*[（(].*$/, ''), +b.m.value]);
+    for (const n of L) { const c = new Map(); for (const v of vars(n)) for (const x of by[v] || []) if (CJ.test(x[0])) { const o = c.get(x[0]); c.set(x[0], o ? [o[0], o[1] || x[1], o[2] | x[2]] : x); } pj.m[n] = [...c.values()]; }
+    await wait(700);
+  }
+  return N.length;
+}
+const make = () => build({ peopleJa: { ...pj.old, ...pj.m }, reader, titleFix, names, themes, wd: { lab, base, titles, block, ost }, wiki, video, toTW: OpenCC.Converter({ from: 'cn', to: 'twp' }), date: new Date().toISOString() });
 const old = fs.existsSync('video-meta.json') ? JSON.parse(fs.readFileSync('video-meta.json')) : {};
 // 人工指定的官方影片：{歌曲代號: YouTube 影片編號}
 const fixed = JSON.parse(fs.readFileSync('video-fixes.json')), withFixed = x => { for (const s in fixed) x[s] = [...new Set([...(x[s] || []), ...[].concat(fixed[s])])]; return x; }; video.extra = withFixed({});
-const draft = make(); let yt2 = { extra: {}, meta: {}, on: false };
+let draft = make(); try { const n = await getPeople(draft); log('查日文人名', n); if (n) draft = make(); } catch (e) { console.log('人名查詢失敗，沿用已查過的', e.message); } fs.writeFileSync(PJ, JSON.stringify(pj));
+let yt2 = { extra: {}, meta: {}, on: false };
 // Wikidata 上登記的官方 YouTube 頻道（P2397），只查本站出現的歌手
 const artistChannels = async () => {
   const used = new Set(draft.songs.flatMap(s => s[2] < 3 ? s[7] : [])), names = [...used].map(i => draft.people[i][0].replace(/["\\\n]/g, '')).filter(n => n.length > 1), out = new Set();
