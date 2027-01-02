@@ -54,9 +54,9 @@ input[type=checkbox]{width:18px;height:18px;accent-color:#b8103a;flex:none;margi
 .fb .note{color:var(--dim);font-size:14px;padding:4px 0}
 .years{margin-top:4px}.years summary{cursor:pointer;min-height:36px;padding:6px 0;color:var(--hot);font-size:15px}
 #toggle{display:none;width:100%;margin-top:10px;font-weight:700}
-@media(min-width:1000px){.layout{display:grid;grid-template-columns:336px minmax(0,1fr);max-width:1400px;margin:auto;align-items:start}
+@media(min-width:1000px){.layout{display:grid;grid-template-columns:348px minmax(0,1fr);max-width:1400px;margin:auto;align-items:start}
 #panel{position:sticky;top:0;max-height:calc(100dvh - var(--pt,0px));overflow-y:auto;scrollbar-width:thin;border-bottom:0;border-inline-end:1px solid var(--line);padding:0 16px 20px}
-.fh{position:sticky;top:0;background:var(--panel);z-index:2}.fb input[type=search]{width:100%}.opts{gap:0 6px}.opts label{font-size:14px;gap:7px;min-height:34px}
+.fh{position:sticky;top:0;background:var(--panel);z-index:2}.fb input[type=search]{width:100%}.opts{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 4px}.opts label{font-size:14px;gap:6px;min-height:34px;padding-inline:5px 3px}
 main.in{margin:0;max-width:none;padding-inline:26px}header .in,footer .in{max-width:1368px}}
 @media(max-width:999px){#toggle{display:block}#panel:not(.open) .fold{display:none}.cat.first{border-top:0;padding-top:0}}
 </style>
