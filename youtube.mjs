@@ -20,6 +20,9 @@ async function api(path, p, search) {
   return null;
 }
 async function pool(list, n, f) { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < list.length && !out) await f(list[i++]); })); }
+// 授權動畫平台的頻道：影片很多，第一次讀得比較深，而且只採用片頭曲、片尾曲影片
+let WIDE = {}; try { WIDE = JSON.parse(fs.readFileSync('yt-channels.json')); } catch {}
+const wideName = new Set(Object.values(WIDE)), THEME = /\b(?:opening|ending|theme song|music video|NC ?(?:OP|ED)|OP ?\d*|ED ?\d*)\b/i, NOTSONG = /\bdub(?:bed)?\b|english (?:ver|cover)|sung by|\bevery\b|\btop \d|\bbest\b|\ball\b.*(?:openings|endings)|openings|endings|explained|react|\bAMV\b|compilation|mashup|piano|guitar|behind/i;
 const secs = d => { const m = String(d).match(/^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/) || []; return (+m[1] || 0) * 86400 + (+m[2] || 0) * 3600 + (+m[3] || 0) * 60 + (+m[4] || 0); };
 /* 影片現況：標題、頻道、能不能嵌入、台灣能不能看、長度 */
 async function details(ids) {
@@ -39,15 +42,30 @@ export function makeMatcher(data) {
   data.songs.forEach((s, i) => { if (s[2] === 3 || s[4] === '專輯') return; for (const k of new Set([s[5], s[6]].filter(Boolean).flatMap(t => [norm(t), norm(strip(t))]))) if (k.length > 1 || CJK.test(k)) (key.get(k) || key.set(k, []).get(k)).push(i); });
   const who = s => s[7].flatMap(i => P[i]).flatMap(n => [n, ...String(n).split(/[（()）]|CV[.:：]?|feat\.?|starring| from /i)]).map(norm).filter(n => n.length > 1);
   const by = new Map(data.songs.map(s => [s[0], s])), works = new Set(data.anime.flatMap(a => [a[0], a[2]]).map(norm).filter(Boolean));
-  return (title, channel) => {
+  // 平台常把歌名翻成英文，所以另外用「作品＋第幾首片頭／片尾曲」來對
+  const show = new Map(); data.anime.forEach((a, i) => { for (const n of new Set([a[0], a[1], ...String(a[3] || '').split('|')].map(norm))) if (n.length > 2) (show.get(n) || show.set(n, []).get(n)).push(i); });
+  const themes = new Map(); data.songs.forEach(s => { if (s[2] < 2 && !s[4]) { const k = s[1] + '|' + s[2]; (themes.get(k) || themes.set(k, []).get(k)).push(s); } });
+  const slot = title => {
+    const m = title.normalize('NFKC').match(/^(.+?)[\s\-–—|:]*\b(opening|ending)\b(?:\s+theme)?\s*(\d+)?(?=\s*(?:$|[|"“\-–—:]))/i); if (!m) return [];
+    const c = (show.get(norm(m[1])) || []).map(i => { const l = themes.get(i + '|' + (/^o/i.test(m[2]) ? 0 : 1)) || []; return m[3] ? l.filter(s => (s[3] || 1) === +m[3]) : l; }).filter(l => l.length);
+    return c.length === 1 && new Set(c[0].map(s => norm(s[5]))).size === 1 ? [c[0][0][0]] : [];
+  };
+  const byName = (title, channel) => {
+    const wide = wideName.has(channel); if (wide && (!THEME.test(title) || NOTSONG.test(title))) return [];
     if (NOT.test(title) || SKIP.test(title.normalize('NFKC')) || FAN.test(channel) || videoClass(title, channel) === 'n') return [];
-    const T = title.normalize('NFKC'), N = norm(T + '|' + channel), c = new Set([T, strip(T), ...[...T.matchAll(/[「『“"]([^「」『』“”"]+)[」』”"]/g)].map(m => m[1]), ...T.split(/\s+[-–—―|｜:：]\s+|[\/／|｜【】\[\]「」『』“”"]|\s[-–—]|\s{2,}|(?:official|music|lyric|オフィシャル|ミュージック)\s*(?:music\s*)?(?:video|audio|mv|ビデオ)/i)].flatMap(x => [norm(x), norm(strip(x || ''))]).filter(Boolean)), res = new Set();
-    for (const k of c) for (const i of key.get(k) || []) { const s = data.songs[i], a = data.anime[s[1]] || [], w = who(s), singer = w.some(n => N.includes(n)), work = [a[0], a[2], a[1], stripSeason(a[0] || '')].map(norm).some(n => n.length > 2 && n !== k && N.includes(n)); if (singer || work && (!s[7].length || k.length > 3 && !w.length)) res.add(s[0]); else if (work && k.length > 2 && ![a[0], a[2]].some(w => norm(w).includes(k)) && /op|ed|オープニング|エンディング|主題歌|ノンクレジット|挿入歌|opening|ending/i.test(T)) res.add(s[0]); }
+    const T = title.normalize('NFKC'), N = norm(T + '|' + channel), c = new Set([T, strip(T), ...[...T.matchAll(/[「『“"]([^「」『』“”"]+)[」』”"]/g)].map(m => m[1]), ...T.split(/\s+[-–—―|｜:：]\s+|[\/／|｜【】\[\]「」『』“”"]|\s[-–—]|\s{2,}|(?:official|music|lyric|オフィシャル|ミュージック)\s*(?:music\s*)?(?:video|audio|mv|ビデオ)/i), ...(wide ? T.split(/\s+by\s+|\s*[|｜:：()（）"“”]\s*|\s[-–—]\s/i) : [])].flatMap(x => [norm(x), norm(strip(x || ''))]).filter(Boolean)), res = new Set();
+    for (const k of c) for (const i of key.get(k) || []) { const s = data.songs[i], a = data.anime[s[1]] || [], w = who(s), singer = w.some(n => N.includes(n)), work = [a[0], a[2], a[1], stripSeason(a[0] || ''), ...(wide ? String(a[3] || '').split('|') : [])].map(norm).some(n => n.length > 2 && n !== k && N.includes(n)); if (singer || work && (!s[7].length || k.length > 3 && !w.length)) res.add(s[0]); else if (work && k.length > 2 && ![a[0], a[2]].some(w => norm(w).includes(k)) && /op|ed|オープニング|エンディング|主題歌|ノンクレジット|挿入歌|opening|ending/i.test(T)) res.add(s[0]); }
     if (res.size < 2) return [...res];
     // 同時對到好幾個歌名時：整句相符的優先；歌名剛好是作品名或歌手名的不算
     let l = [...res].map(x => by.get(x)); const full = l.filter(s => [s[5], s[6]].some(t => t && (norm(t) === norm(T) || norm(T).includes(norm(t)) && norm(t) !== norm(strip(t))))); if (full.length && new Set(l.map(s => norm(strip(s[5])))).size === 1) l = full;
     const real = l.filter(s => { const k = norm(s[5]); return ![...works].some(w => w.startsWith(k)) && !who(s).includes(k); }); if (real.length && new Set(l.map(s => norm(s[5]))).size > 1) l = real;
     return l.map(s => s[0]);
+  };
+  const type = new Map(data.songs.map(s => [s[0], s[2]]));
+  return (title, channel) => {
+    if (!wideName.has(channel)) return byName(title, channel); if (!THEME.test(title) || NOTSONG.test(title)) return [];
+    const l = slot(title); if (l.length) return l; const op = /\b(?:opening|NC ?OP|OP ?\d*)\b/i.test(title), ed = /\b(?:ending|NC ?ED|ED ?\d*)\b/i.test(title);
+    return byName(title, channel).filter(i => op === ed || type.get(i) === (op ? 0 : 1));
   };
 }
 /* 頻道像不像這位歌手的官方頻道 */
@@ -65,6 +83,7 @@ export async function fromYouTube(data, known, wikidata) {
   for (const [id, [c, n]] of Object.entries(d0.ch)) if (K.has(id) && (singers.has(norm(n)) || /公式|official|オフィシャル|アニメ|anime|レコード|records|channel|チャンネル|vevo|ミュージック|music ?(japan|entertainment)|\bch\.?$| - Topic$/i.test(n))) st.ch[c] ??= [0, 0];
   // 規則改進後，已採用的影片也重新比對
   for (const v of Object.keys(st.hit)) { if (typeof meta[v] === 'number') delete st.hit[v]; else if (meta[v]) { const l = match(meta[v][0], meta[v][1]); if (l.length) st.hit[v] = l; else delete st.hit[v]; } }
+  for (const c in WIDE) st.ch[c] ??= [0, 0];
   // 2. Wikidata 登記的歌手頻道，每 30 天更新
   if (wikidata && !(DAY - (st.wd || 0) < 30)) { try { for (const c of await wikidata()) st.ch[c] ??= [0, 0]; st.wd = DAY; } catch (e) { console.log('Wikidata 頻道查詢失敗，明天再試', e.message); } }
   // 3. 搜尋還沒有官方頻道、缺最多影片的歌手
@@ -78,10 +97,10 @@ export async function fromYouTube(data, known, wikidata) {
     asked++; st.ask[n] = DAY; for (const v of j.items || []) { const c = v.snippet.channelTitle; if ([n, r].some(x => x && official(x.replace(/[（(].*$/, ''), c))) st.ch[v.snippet.channelId] ??= [0, 0]; }
   }
   // 4. 讀官方頻道的影片清單：第一次最多 1,000 支，之後只看新的
-  const found = new Map(), list = Object.entries(st.ch).filter(([, [t]]) => DAY - t >= 7 || !t).sort((a, b) => a[1][0] - b[1][0]); let scanned = 0; const read = [];
+  const found = new Map(), list = Object.entries(st.ch).filter(([, [t]]) => DAY - t >= 7 || !t).sort((a, b) => a[1][0] - b[1][0] || (b[0] in WIDE) - (a[0] in WIDE)); let scanned = 0; const read = [];
   await pool(list, 6, async ([c, [t]]) => {
     if (late() || units >= LIMIT - 400) return; let tok = '', ok = false; const mine = [];
-    for (let p = 0; p < (t ? 2 : 20); p++) { const j = await api('playlistItems', { part: 'snippet', playlistId: 'UU' + c.slice(2), maxResults: 50, ...(tok && { pageToken: tok }) }); if (!j) return; ok = true; for (const v of j.items || []) { const id = v.snippet.resourceId?.videoId, m = id && !(id in meta) ? match(v.snippet.title, v.snippet.videoOwnerChannelTitle || v.snippet.channelTitle) : []; if (m.length) { found.set(id, m); mine.push(id); } } tok = j.nextPageToken; if (!tok) break; }
+    for (let p = 0; p < (c in WIDE ? t ? 10 : 400 : t ? 2 : 20); p++) { const j = await api('playlistItems', { part: 'snippet', playlistId: 'UU' + c.slice(2), maxResults: 50, ...(tok && { pageToken: tok }) }); if (!j) return; ok = true; for (const v of j.items || []) { const id = v.snippet.resourceId?.videoId, m = id && !(id in meta) ? match(v.snippet.title, v.snippet.videoOwnerChannelTitle || v.snippet.channelTitle) : []; if (m.length) { found.set(id, m); mine.push(id); } } tok = j.nextPageToken; if (!tok) break; }
     if (ok) { read.push([c, mine]); scanned++; }
   });
   // 5. 新找到的影片再確認能不能嵌入、台灣能不能看

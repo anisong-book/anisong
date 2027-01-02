@@ -26,6 +26,8 @@
 | `youtube.mjs` | 用 YouTube Data API 從官方頻道補影片。金鑰放在 GitHub Secrets 的 `YT_API_KEY`，不要寫進任何檔案 |
 | `yt-priority.json` | 優先補影片的作品（日文作品名） |
 | `tables.mjs` | 讀取維基百科表格裡的主題歌 |
+| `video-fixes.json` | 人工指定的官方影片，格式「歌曲代號: YouTube 影片編號」 |
+| `yt-channels.json` | 另外要讀的授權平台頻道，只採用片頭曲、片尾曲影片 |
 | `fan-videos.json` | 預先放好的非官方影片，格式「歌曲代號: YouTube 影片編號」，只有按「沿用網友連結」才會播。網友分享的連結存在 Firestore 的 `links`，每首歌預設沿用的那一支存在 `linkIndex/main`；站長封鎖的影片編號在 `site/picks` 的 `block` |
 | `extra-songs.json` | 人工補充的作品與歌曲，資料來源沒收錄的寫在這裡 |
 | `firebase-config.js` | Google 登入的設定，填好後登入按鈕才會出現 |
