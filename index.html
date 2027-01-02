@@ -151,7 +151,7 @@ footer{border-top:1px solid var(--line);padding:20px 16px;color:var(--dim);font-
 const $=i=>document.getElementById(i),STEP=60,num=n=>n.toLocaleString();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 // 日文漢字、繁體、簡體視為同一個字，方便用中文搜尋
-const SAME={};for(const g of '戦戰战 撃擊击 学學 国國 剣劍剑 竜龍龙 恋戀 悪惡恶 桜櫻樱 転轉转 伝傳传 霊靈灵 続續续 双雙 気氣气 覚覺觉 両兩两 帰歸归 黒黑 来來 歳歲岁 実實实 楽樂乐 鋼钢 錬鍊炼煉 闘鬥斗 術术 廻迴回 滅灭 進进 機机 動动 風风 銀银 獣獸兽 円圓圆 単單单 声聲 変變变 対對对 鉄鐵铁 総總总 顔顏颜 発發发 絵繪绘 薬藥药 読讀读 験驗验 関關关 弾彈弹 黄黃 緑綠绿 隠隱隐 勇勇 様樣样 猫貓 団團团 姫姬 鬼鬼 聖圣 険險险 探探 魔魔 園园'.split(' '))for(const c of g)SAME[c]=g[0];
+const SAME={};for(const g of '戦戰战 撃擊击 学學 国國 剣劍剑 竜龍龙 恋戀 悪惡恶 桜櫻樱 転轉转 伝傳传 霊靈灵 続續续 双雙 気氣气 覚覺觉 両兩两 帰歸归 黒黑 来來 歳歲岁 実實实 楽樂乐 鋼钢 錬鍊炼煉 闘鬥斗 術术 廻迴回 滅灭 進进 機机 動动 風风 銀银 獣獸兽 円圓圆 単單单 声聲 変變变 対對对 鉄鐵铁 総總总 顔顏颜 発發发 絵繪绘 薬藥药 読讀读 験驗验 関關关 弾彈弹 黄黃 緑綠绿 隠隱隐 勇勇 様樣样 猫貓 団團团 姫姬 鬼鬼 歩步 聖圣 険險险 探探 魔魔 園园'.split(' '))for(const c of g)SAME[c]=g[0];
 const norm=s=>String(s??'').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]+/gu,'').replace(/[\u4e00-\u9fff]/g,c=>SAME[c]||c);
 const TYPE=['OP 片頭曲','ED 片尾曲','劇中歌','OST 原聲帶'],BADGE=['OP','ED','劇中歌','OST'];
 const SRC={o:'動畫原創',m:'漫畫改編',n:'小說改編',g:'遊戲改編','':'來源未登錄'};
@@ -432,18 +432,30 @@ async function tags(f){
 }
 // 去掉「TV size」「full」「official」這類附註
 const core=t=>norm(String(t).normalize('NFKC').replace(/[(（\[【〈<~〜-][^()（）\[\]【】〈〉<>~〜]*(?:size|ver|version|full|short|edit|mix|official|video|mv|pv|op|ed|主題歌|オープニング|エンディング|挿入歌|feat|ft|hi-?res|kbps|歌詞|字幕|動態|動畫|完整)[^()（）\[\]【】〈〉<>~〜]*[)）\]】〉>~〜-]?/gi,' ').replace(/\s(?:feat|ft)\..*$/i,''));
-let IX;const index=()=>{if(IX)return IX;IX={ex:new Map(),li:[]};for(const r of rows){if(r.ty===3)continue;r.im=new Set([r.s,r.ro].filter(Boolean).flatMap(t=>[norm(t),core(t)]).filter(Boolean));for(const k of r.im)(IX.ex.get(k)||IX.ex.set(k,[]).get(k)).push(r);IX.li.push(r)}return IX};
+// 片假名歌名和英文、羅馬字對照：シークレット・オブ・マイ・ハート ＝ Secret of my heart
+const KR={};'あaいiうuえeおoかkaきkiくkuけkeこkoさsaしshiすsuせseそsoたtaちchiつtsuてteとtoなnaにniぬnuねneのnoはhaひhiふfuへheほhoまmaみmiむmuめmeもmoやyaゆyuよyoらraりriるruれreろroわwaをoんnがgaぎgiぐguげgeごgoざzaじjiずzuぜzeぞzoだdaぢjiづzuでdeどdoばbaびbiぶbuべbeぼboぱpaぴpiぷpuぺpeぽpoゔvuぁaぃiぅuぇeぉo'.replace(/([ぁ-ゖ])([a-z]+)/g,(_,k,v)=>KR[k]=v);
+const kana=t=>String(t).normalize('NFKC').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt()-96)).replace(/([ぁ-ゖ])([ぁぃぅぇぉゃゅょ])/g,(_,a,b)=>(KR[a]||'').replace(/[aiueo]$/,'')+({ゃ:'ya',ゅ:'yu',ょ:'yo'}[b]||KR[b])).replace(/っ/g,'').replace(/[ぁ-ゖ]/g,c=>KR[c]||'').toLowerCase();
+const flat=t=>/[\u4e00-\u9fff]/.test(t)?'':kana(t).replace(/[^a-z0-9]/g,'').replace(/wo/g,'o').replace(/ou|oo/g,'o').replace(/uu/g,'u').replace(/shi/g,'si').replace(/chi/g,'ti').replace(/tsu/g,'tu').replace(/ji/g,'zi').replace(/fu/g,'hu');
+const bone=t=>/[\u4e00-\u9fff]/.test(t)?'':kana(t).replace(/[^a-z0-9]/g,'').replace(/ck/g,'k').replace(/ph/g,'f').replace(/tsu|ts|th|sh|z|c(?=[eiy])/g,'s').replace(/ch|j/g,'t').replace(/[cq]/g,'k').replace(/x/g,'ks').replace(/l/g,'r').replace(/v/g,'b').replace(/f/g,'h').replace(/[aiueoyhw]/g,'').replace(/(.)\1+/g,'$1');
+function near(a,b){if(!a||!b)return 0;let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=c}return 1-p[b.length]/Math.max(a.length,b.length)}
+let IX;const index=()=>{if(IX)return IX;IX={ex:new Map(),li:[]};for(const r of rows){if(r.ty===3)continue;r.im=new Set([r.s,r.ro].filter(Boolean).flatMap(t=>[norm(t),core(t)]).filter(Boolean));for(const k of r.im)(IX.ex.get(k)||IX.ex.set(k,[]).get(k)).push(r);r.fl=[...new Set([r.s,r.ro].filter(Boolean).map(flat))].filter(k=>k.length>3);r.bo=[...new Set([r.s,r.ro].filter(Boolean).map(bone))].filter(k=>k.length>2);IX.li.push(r)}return IX};
 function match({t='',a='',al='',file=''}){
  const ix=index(),base=file.replace(/\.[a-z0-9]{2,5}$/i,'').replace(/^\s*(?:(?:cd|disc)?\s*\d{1,2}[-.]\d{1,3}|\d{1,3})(?:\s*[.)、_-]\s*|\s+)(?=\S)/i,''),parts=base.split(/\s+[-–—|｜]\s+|[/／_「」『』【】]+|\s{2,}|\t/).map(x=>x.trim()).filter(Boolean),all=norm([t,a,al,base].join('|')),keys=new Set([t,base,...parts].filter(Boolean).flatMap(x=>[norm(x),core(x)]).filter(k=>k.length)),tk=new Set([norm(t),core(t)].filter(Boolean)),hit=new Map();
  for(const k of keys)for(const r of ix.ex.get(k)||[])hit.set(r,Math.max(hit.get(r)||0,tk.has(k)||!t?60:45));
  if(!hit.size||!a&&parts.length<2)for(const r of ix.li)for(const k of r.im)if(k.length>=(/[\u3040-\u9fff]/.test(k)?3:6)&&all.includes(k)&&!hit.has(r))hit.set(r,30+Math.min(20,k.length));
- const A=norm(a),out=[],cut=x=>String(x).split(/\s+(?:from|feat\.?|ft\.?|with)\s+|\s*[,、，&＆×\/／;；()（）]\s*/i).map(norm).filter(q=>q.length>1),AT=new Set(cut(a)),byArt=r=>r.ar.some(i=>D.people[i].some(p=>cut(p).some(q=>AT.has(q))));
+ const exact=hit.size>0,A=norm(a),out=[],cut=x=>String(x).split(/\s+(?:from|feat\.?|ft\.?|with)\s+|\s*[,、，&＆×\/／;；()（）]\s*/i).map(norm).filter(q=>q.length>1),AT=new Set(cut(a)),byArt=r=>r.ar.some(i=>D.people[i].some(p=>cut(p).some(q=>AT.has(q))));
+ // 歌名寫法不同（假名、英文、羅馬字）時比讀音；同歌手的門檻較低
+ if(![...hit.values()].some(n=>n>=45)){const T=[...new Set([t,base,...parts].filter(Boolean))].map(x=>[flat(x),bone(x)]).filter(x=>x[0].length>3);
+  if(T.length)for(const r of ix.li){let v=0;for(const[f,b]of T){for(const k of r.fl)if(Math.abs(k.length-f.length)<=f.length*.4)v=Math.max(v,near(f,k));if(b.length>2)for(const k of r.bo)if(Math.abs(k.length-b.length)<=3)v=Math.max(v,near(b,k)*(b.length>4?.97:.85))}
+   if(v>=.9||v>=.62&&AT.size&&byArt(r)||v>=.62&&r.ar.some(i=>D.people[i].some(p=>norm(p).length>1&&all.includes(norm(p)))))hit.set(r,Math.max(hit.get(r)||0,v>=.9?55:48))}}
  // 只認得歌手時，列出這位歌手的歌讓人自己選
  if(!hit.size&&AT.size)for(const r of ix.li)if(byArt(r)){hit.set(r,10);if(hit.size>=30)break}
  for(let[r,n]of hit){
   const who=r.ar.some(i=>D.people[i].some(p=>{const q=norm(p);return q.length>1&&(all.includes(q)||A.length>2&&q.includes(A)||q.length>5&&all.includes(norm(p.split(/\s+/).reverse().join(''))))}))||AT.size>0&&byArt(r);
   const w=[r.x.a,r.x.zh,r.x.ro].map(norm).some(q=>q.length>2&&!r.im.has(q)&&all.includes(q));
-  n+=(who?35:A&&r.ar.length?-12:0)+(w?20:0)+(has(r)?2:0)+(r.ty<2?3:0);out.push([n,r]);
+  // 「紅蓮華 LiSA」這種只用空白隔開的寫法
+  if(n<45&&who){let z=norm([t,base].filter(Boolean)[0]);for(const k of[...r.im,...r.ar.flatMap(i=>D.people[i].map(norm))].filter(Boolean).sort((a,b)=>b.length-a.length))z=z.replace(k,'');if(z.length<3)n=56}
+  r.ok=n>=45&&(who||w||!A||!r.ar.length);n+=(who?35:A&&r.ar.length?-12:0)+(w?20:0)+(has(r)?2:0)+(r.ty<2?3:0);out.push([n,r]);
  }
  out.sort((p,q)=>q[0]-p[0]||(p[1].y||9999)-(q[1].y||9999));const seen=new Set();
  return out.filter(([n,r])=>n>=40&&!seen.has(r.id)&&seen.add(r.id)).slice(0,30);
@@ -451,7 +463,7 @@ function match({t='',a='',al='',file=''}){
 const im={l:[],run:0},imName=r=>[r.s,who(r),names(r.x)[0],BADGE[r.ty]+(r.n||'')].filter(Boolean).join('・')+(has(r)?'　▶':'');
 function openIm(){$('im-p').hidden=false;$('im-r').hidden=$('im-b').hidden=$('im-ok').hidden=true;$('im').showModal()}
 function imRow(m,i){
- const c=m.c[0],k=!c?'c':c[0]>=80?'a':'b';
+ const k=!m.c[0]?'c':m.sure?'a':'b';const c=m.c[0];
  return`<li data-i="${i}" class="${k}"><em>${{a:'符合',b:'請確認',c:'找不到'}[k]}</em><b>${esc(m.label)}</b>${c?`<select aria-label="${esc(m.label)} 對應的歌曲">${m.c.map(([,r])=>`<option value="${esc(r.id)}"${m.id===r.id?' selected':''}>${esc(imName(r))}</option>`).join('')}<option value=""${m.id?'':' selected'}>不加入</option></select>`:`<input type="search" placeholder="輸入歌名再找一次" aria-label="替 ${esc(m.label)} 輸入歌名">`}${m.sub?`<small>${esc(m.sub)}</small>`:''}</li>`;
 }
 function imSum(){const ids=new Set(im.l.map(m=>m.id).filter(Boolean)),p=playable([...ids].map(i=>byId.get(i))).length;$('im-s').textContent=`共 ${num(im.l.length)} 首，找到 ${num(ids.size)} 首，其中 ${num(p)} 首（有 ▶）可以在網站直接播放。請確認黃色標示的歌。`;$('im-ok').disabled=!ids.size}
@@ -459,9 +471,15 @@ async function imRun(src,name){
  const run=++im.run;im.l=[];$('im-p').hidden=true;$('im-r').hidden=$('im-b').hidden=$('im-ok').hidden=false;$('im-l').innerHTML='';$('im-ok').disabled=true;$('im-e').textContent='';$('im-n').value=name.slice(0,40);
  for(let i=0;i<src.length;i++){
   const f=src[i];let g=f;if(f instanceof File){let t={};try{t=await tags(f)}catch(e){console.warn(f.name,e)}g={...t,file:f.name}}if(run!==im.run)return;
-  const c=match(g),m={label:g.file,sub:g.t?'標籤：'+[g.t,g.a,g.al].filter(Boolean).join('・'):'',c,id:c[0]&&c[0][0]>=60?c[0][1].id:''};im.l.push(m);
+  const c=match(g),m={label:g.file,sub:g.t?'標籤：'+[g.t,g.a,g.al].filter(Boolean).join('・'):'',c,id:'',sure:false};
+  // 歌名、歌手都對，或歌名相符而且沒有別首同名的歌，就直接算符合；同一首歌用在多部作品也算
+  if(c[0]){const[n,r]=c[0],same=c.filter(([q,z])=>q>n-15&&(norm(z.s)!==norm(r.s)||z.ar.join()!==r.ar.join()&&z.ar.length&&r.ar.length));m.sure=n>=80||n>=55&&r.ok&&!same.length;if(n>=45)m.id=r.id}
+  im.l.push(m);
   if(i%8===7||i===src.length-1){$('im-s').textContent=`辨識中 ${i+1}／${src.length}`;await new Promise(r=>setTimeout(r))}
  }
+ // 同一批大多來自同一部作品時，用它來決定同名的歌
+ const W=new Map();for(const m of im.l)if(m.sure){const k=(byId.get(m.id).x.a||'').slice(0,5);W.set(k,(W.get(k)||0)+1)}const top=[...W].sort((a,b)=>b[1]-a[1])[0];
+ if(top&&top[1]>=3&&top[1]>=im.l.length*.3)for(const m of im.l)if(!m.sure){const c=m.c.find(([n,r])=>n>=40&&(r.x.a||'').startsWith(top[0]));if(c&&c[0]>=m.c[0][0]-25){m.c=[c,...m.c.filter(z=>z!==c)];m.id=c[1].id;m.sure=c[1].ok||c[0]>=55}}
  $('im-l').innerHTML=im.l.map(imRow).join('');imSum();
 }
 const TXT=/\.(m3u8?|txt)$/i,lines=t=>t.split(/\r?\n/).map(x=>x.trim()).filter(x=>x&&(!x.startsWith('#')||x.startsWith('#EXTINF'))).reduce((o,x)=>{if(x.startsWith('#EXTINF'))o.ext=x.replace(/^[^,]*,/,'');else{o.l.push({file:o.ext||x.split(/[\\/]/).pop()});o.ext=''}return o},{l:[],ext:''}).l;
@@ -475,7 +493,7 @@ function imBind(){
  $('im-d').onclick=()=>$('im-di').click();$('im-f').onclick=()=>$('im-fi').click();for(const k of['im-di','im-fi'])$(k).onchange=e=>{const l=[...e.target.files];e.target.value='';if(l.length)imFiles(l)};
  $('im-go').onclick=()=>{const l=lines($('im-t').value);l.length?imRun(l.slice(0,500),'匯入的歌單'):toast('請先貼上歌名')};
  $('im-b').onclick=()=>{im.run++;$('im-p').hidden=false;$('im-r').hidden=$('im-b').hidden=$('im-ok').hidden=true};$('im-x').onclick=()=>$('im').close();$('im').onclose=()=>im.run++;
- $('im-l').onchange=e=>{const li=e.target.closest('li'),m=im.l[li.dataset.i];if(e.target.tagName==='SELECT')m.id=e.target.value;else{const q=e.target.value.trim();if(!q)return;const c=match({file:q});if(!c.length)return toast('還是找不到，網站可能沒有收錄');m.c=c.map(([,r])=>[70,r]);m.id=c[0][1].id;li.outerHTML=imRow(m,li.dataset.i)}imSum()};
+ $('im-l').onchange=e=>{const li=e.target.closest('li'),m=im.l[li.dataset.i];if(e.target.tagName==='SELECT')m.id=e.target.value;else{const q=e.target.value.trim();if(!q)return;const c=match({file:q});if(!c.length)return toast('還是找不到，網站可能沒有收錄');m.c=c;m.sure=true;m.id=c[0][1].id;li.outerHTML=imRow(m,li.dataset.i)}imSum()};
  $('im-ok').onclick=()=>{const n=$('im-n').value.trim().slice(0,40),ids=[...new Set(im.l.map(m=>m.id).filter(Boolean))];if(!n)return $('im-e').textContent='請填寫歌單名稱';if(n in lists&&!$('im-ok').dataset.ok){$('im-ok').dataset.ok=1;$('im-e').textContent='已有同名的歌單，再按一次會取代它，或改一個名稱';return}delete $('im-ok').dataset.ok;lists[n]=ids;saved();$('im').close();openLib('l');toast(`已建立歌單「${n}」，共 ${num(ids.length)} 首`)};
  $('im-n').oninput=()=>{delete $('im-ok').dataset.ok;$('im-e').textContent=''};
 }

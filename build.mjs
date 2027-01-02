@@ -209,6 +209,9 @@ export function addExtra(themes, video, extra) {
 }
 
 /* ---------- 組合 ---------- */
+// 「米津玄師」的讀音是不是「Kenshi Yonezu」：姓名順序可互換，日文名讀法多變，允許其中一邊不完全相同
+const nameLike = (kana, ro) => { const w = ro.split(/\s+/).map(flat).filter(Boolean), r = flat(kana); if (w.length < 2 || !r) return false; return [w, [...w].reverse()].some(z => { const j = z.join(''); return r === j || (j.length > 6 && near(r, j) >= .85); }); };
+function near(a, b) { let p = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1])); p = c; } return 1 - p[b.length] / Math.max(a.length, b.length); }
 export function build({ names = { title: {}, sub: {} }, themes, wd, wiki, video = { mv: {}, redir: {}, yt: {} }, toTW = s => s, date, reader, titleFix = {} }) {
   const over = Object.fromEntries(Object.entries(names.title).map(([k, v]) => [norm(k), v])), bases = Object.entries(names.title).map(([k, v]) => [k.normalize('NFKC'), v]).sort((a, b) => b[0].length - a[0].length);
   const byDict = jp => { const J = (jp || '').normalize('NFKC').trim(); if (over[norm(J)]) return over[norm(J)]; for (const [k, v] of bases) { const r = J.length > k.length && joinZh(J, k, v, subs); if (r) return r; } return ''; };
@@ -250,10 +253,40 @@ export function build({ names = { title: {}, sub: {} }, themes, wd, wiki, video 
     have.add(t.ty + x.i + '|' + norm(t.n || t.s)); have.add(t.ty + x.i + '|' + norm(t.s));
     songs.push(['t' + t.id, x.i, { OP: 0, ED: 1, IN: 2 }[t.ty], t.q, t.gr, t.n || t.s, t.n && t.n !== t.s ? t.s : '', PP(t.p), uniq(t.p.map(p => p[2])).join('、'), PP(t.c), PP(t.l), PP(t.m), '', 0]);
   }
+  // 維基百科的表格：日文歌名、歌手，以及資料來源沒收錄的片頭片尾曲
+  const sure = new Set(); let added = 0, named = 0;
+  if (reader) {
+    const mine = new Map(); for (const s of songs) (mine.get(s[1]) || mine.set(s[1], []).get(s[1])).push(s);
+    const split = v => plain(v.replace(/<br ?\/?>/gi, '、')).replace(/\[\[|\]\]/g, '').replace(/[、,]\s*(?=[（(])/g, '').replace(/[［］\[\]]/g, '').split(/\s*[、，]\s*/).map(x => x.trim()).filter(x => x && x.length < 60 && !/^[-ー―–—]$|^(同上|不明|なし)$/.test(x));
+    for (const [pg, l] of byPage) {
+      const rows = (wiki.pages[pg].tb || []).map(([no, t, p, ly, c, m, ctx]) => {
+        const part = plain(ctx).split(' > ').reverse(); let k; for (const x of part) { k = kind(x); if (k !== undefined) break; }
+        let ti = plain(t.replace(/<br[\s\S]*$/i, '')).replace(/\[\[|\]\]/g, '').trim(); ti = ti.match(/^[「『](.+)[」』]$/)?.[1] || ti; return { no, k, t: ti, p: split(p), l: split(ly), c: split(c), m: split(m), ctx: plain(ctx), raw: t };
+      }).filter(r => [0, 1, 2].includes(r.k) && r.t && r.t.length < 70 && !/ドラマ|実写|特撮|ゲーム|舞台|ラジオ|CD|シングル|アルバム|サウンドトラック|漫画|海外|韓国|英語版|吹替/.test(r.ctx));
+      if (!rows.length) continue;
+      const tv = l.filter(x => ['TV', 'ONA', 'TV_SHORT'].includes(x.a.mf)).sort((a, b) => a.y - b.y), all = l.flatMap(x => mine.get(x.i) || []), used = new Set(), left = [];
+      const who = (s, r) => { const n = norm(r.p.join('|')); return s[7].some(i => people[i].some(q => norm(q).length > 1 && n.includes(norm(q)))) || s[7].some(i => !CJK.test(people[i][0]) && r.p.some(q => CJK.test(q) && nameLike(reader.read(q), people[i][0]))); };
+      const like = (s, r) => { if ([s[5], s[6]].some(z => z && norm(z) === norm(r.t))) return 1; if (s[6] && CJK.test(s[5]) && CJK.test(r.t)) return 0; const v = reader.same(r.t, s[6] || s[5]); if (r.no && s[3] === r.no && norm(s[5]).length > 3 && norm(r.t).startsWith(norm(s[5]))) return .95; return Math.max(v.full, v.bone * .95); };
+      // 先配對現有的歌：歌名讀音相符；或編號相同且歌手相符（或原本沒有歌手）
+      const pairs = []; for (const r of rows) for (const s of all) { if (s[2] !== r.k && !(r.k < 2 && s[2] < 2)) continue; const v = like(s, r), w = who(s, r), num = r.no && s[3] === r.no && s[2] === r.k; const n = v >= .88 ? 2 + v + (num ? .5 : 0) + (w ? .5 : 0) : v >= .6 && (w || num) ? 1 + v + (num ? .5 : 0) + (w ? .3 : 0) : num && tv.length === 1 && v >= .35 && (w || !s[7].length) ? 1 : num && w && tv.length === 1 ? .9 : 0; if (n) pairs.push([n + (s[2] === r.k ? .1 : 0), r, s]); }
+      pairs.sort((a, b) => b[0] - a[0]);
+      const give = (s, r) => { if (!s[6] && !CJK.test(s[5]) && CJK.test(r.t)) { s[6] = s[5]; s[5] = r.t; named++; } sure.add(s); if (!s[7].length && r.p.length) s[7] = PP(r.p); if (!s[9].length) s[9] = PP(r.c); if (!s[10].length) s[10] = PP(r.l); if (!s[11].length) s[11] = PP(r.m); };
+      for (const [, r, s] of pairs) { if (used.has(s) || (r.hit && norm(r.hit[5]) !== norm(s[5]) && norm(r.hit[6]) !== norm(s[6] || s[5]))) continue; used.add(s); r.hit = s; give(s, r); }
+      // 沒有對應的片頭片尾：能確定是哪一部才新增
+      for (const r of rows) {
+        if (r.hit || r.k === 2 && /劇場版|映画/.test(r.ctx)) continue;
+        const n = +(r.ctx.normalize('NFKC').match(/第(\d)(期|シリーズ|シーズン)/)?.[1] || 0), mv = l.filter(x => x.a.mf === 'MOVIE'), x = /劇場版|映画|OVA|OAD/.test(r.ctx) ? null : n ? tv[n - 1] : tv.length === 1 ? tv[0] : null;
+        const twin = x && all.find(s => s[1] === x.i && (norm(s[5]) === norm(r.t) || norm(s[6]) === norm(r.t)));
+        if (!x || twin && !(r.k < 2 && r.no && r.p.length && (twin[2] !== r.k || twin[3] !== r.no) && twin[7].length && !who(twin, r))) continue;
+        if (r.k < 2 && (!r.p.length || all.some(s => s[1] === x.i && s[2] === r.k && !used.has(s) && (!r.no || s[3] === r.no)))) { left.push(r); continue; } // 可能是同一首但對不上，不重複新增
+        const s = ['w' + norm(pg).slice(0, 30) + '-' + norm(r.t) + ['-op', '-ed', ''][r.k] + (twin ? r.no : ''), x.i, r.k, r.k < 2 ? r.no : 0, '', r.t, '', PP(r.p), '', PP(r.c), PP(r.l), PP(r.m), pg, 0];
+        if (songs.some(z => z[0] === s[0])) continue; songs.push(s); all.push(s); sure.add(s); added++; if (r.k === 2) have.add('IN' + x.i + '|' + norm(r.t)); r.hit = s;
+      }
+    }
+  }
   // Wikidata 的日英歌名對照
   const dict = new Map(); for (const [ja, en, ps] of wd.titles || []) { const k = norm(en); dict.has(k) ? dict.get(k).push([ja, ps]) : dict.set(k, [[ja, ps]]); }
-  let named = 0;
-  for (const s of songs) { if (s[6] || CJK.test(s[5])) continue; const l = dict.get(norm(s[5])); if (!l) continue; const me = new Set(s[7].flatMap(i => people[i].map(norm)).filter(Boolean)); const h = l.find(([, ps]) => ps.split('|').some(p => p && me.has(norm(p)))) || (!me.size && l.length === 1 && norm(s[5]).length > 9 ? l[0] : null); if (h) { s[6] = s[5]; s[5] = h[0]; named++; } }
+  for (const s of songs) { if (s[6] || CJK.test(s[5]) || sure.has(s)) continue; const l = dict.get(norm(s[5])); if (!l) continue; const me = new Set(s[7].flatMap(i => people[i].map(norm)).filter(Boolean)); const h = l.find(([, ps]) => ps.split('|').some(p => p && me.has(norm(p)))) || (!me.size && l.length === 1 && norm(s[5]).length > 9 ? l[0] : null); if (h) { s[6] = s[5]; s[5] = h[0]; named++; } }
   // 維基百科：補日文歌名與作詞作曲，並加入劇中歌
   let wikiN = 0;
   const byAnime = new Map(); for (const s of songs) byAnime.has(s[1]) ? byAnime.get(s[1]).push(s) : byAnime.set(s[1], [s]);
@@ -261,7 +294,7 @@ export function build({ names = { title: {}, sub: {} }, themes, wd, wiki, video 
   const cand = new Map(), add = (s, id, label, sure) => { const l = cand.get(s) || cand.set(s, []).get(s); if (id && !l.some(c => c.id === id)) l.push({ id, label, sure }); };
   const watch = (s, w) => { if (!w.lk) return; let p = w.lk; for (let i = 0; i < 3 && video.redir[p]; i++) p = video.redir[p]; const k = norm(w.t); for (const [id, l] of video.mv[p] || []) if (!NOT.test(l) && norm(plain(l)).includes(k)) add(s, id, l); };
   for (const s of songs) for (const u of video.yt[s[0].slice(1)] || []) add(s, ytId(u), '', true);
-  const fill = (s, w) => { watch(s, w); if (!s[6] && CJK.test(w.t) && !CJK.test(s[5])) { s[6] = s[5]; s[5] = w.t; named++; } if (!s[7].length) s[7] = PP(w.p); if (!s[9].length) s[9] = PP(w.c); if (!s[10].length) s[10] = PP(w.l); if (!s[11].length) s[11] = PP(w.m); };
+  const fill = (s, w) => { watch(s, w); if (!s[6] && CJK.test(w.t) && !CJK.test(s[5]) && !sure.has(s)) { s[6] = s[5]; s[5] = w.t; named++; } if (!s[7].length) s[7] = PP(w.p); if (!s[9].length) s[9] = PP(w.c); if (!s[10].length) s[10] = PP(w.l); if (!s[11].length) s[11] = PP(w.m); };
   for (const [pg, l] of byPage) {
     const W = parseSongs(wiki.pages[pg].ex);
     for (const k of [0, 1]) {
@@ -298,7 +331,7 @@ export function build({ names = { title: {}, sub: {} }, themes, wd, wiki, video 
     const numb = t => (t.normalize('NFKC').match(/\d+|\b[IVX]{1,4}\b|(?<![a-z])[IVX]{2,4}(?![a-z])/g) || []).join();
     const strip = t => norm(t.replace(/[（(][^（()）]*[)）]/g, '')), got = [];
     for (const s of songs) {
-      if (s[2] === 3 || s[0][0] !== 't' || CJK.test(s[5]) || CJK.test(s[6])) continue; const x = animes[s[1]], [ro, ver] = cut(s[5].normalize('NFKC')), fx = titleFix[s[5] + '｜' + x.jp];
+      if (s[2] === 3 || sure.has(s) || s[0][0] !== 't' || CJK.test(s[5]) || CJK.test(s[6])) continue; const x = animes[s[1]], [ro, ver] = cut(s[5].normalize('NFKC')), fx = titleFix[s[5] + '｜' + x.jp];
       if (fx !== undefined) { if (fx) { s[6] = s[5]; s[5] = fx; named++; } continue; } const sing = new Set(nmOf(s[7]));
       const own = (pagesOf.get(x) || []), kin = uniq(x.a.sr.flatMap(k => ser[k]).flatMap(z => pagesOf.get(z) || [])).filter(p => !own.includes(p)).slice(0, 12); let best = null;
       for (const [far, L] of [[0, own], [1, kin]]) {
@@ -321,6 +354,16 @@ export function build({ names = { title: {}, sub: {} }, themes, wd, wiki, video 
     // 同一位歌手的同一首歌用在別部作品時，一併補上
     const known = new Map(); for (const s of songs) if (s[6] && CJK.test(s[5]) && s[7].length) known.set(s[7].join() + '|' + flat(s[6]), s[5]);
     for (const s of songs) if (!s[6] && !CJK.test(s[5]) && s[7].length && s[0][0] === 't') { const k = known.get(s[7].join() + '|' + flat(s[5])); if (k && flat(s[5]).length > 3) { s[6] = s[5]; s[5] = k; named++; fixes.push([s[6], k, 1, 1, 1, 2, animes[s[1]].jp]); } }
+  }
+  // 歌手、作曲等只有羅馬字的，用維基百科裡寫的日文名補上
+  let renamed = 0; const near2 = []; if (reader) {
+    const pool = new Map(), near1 = new Map(), put = (n, pg) => { n = n.replace(/\[\[|\]\]/g, '').replace(/[（(].*$/, '').trim(); if (!/^[\u3040-\u30ff\u4e00-\u9fff々ヶ・ ]{2,14}$/.test(n)) return; const k = flat(reader.read(n.replace(/\s/g, ''))); if (k.length > 4) { (near1.get(pg) || near1.set(pg, new Map()).get(pg)).set(n, k); } if (k.length > 4) (pool.get(k) || pool.set(k, new Map()).get(k)).set(n, (pool.get(k).get(n) || 0) + 1); };
+    for (const [pg] of byPage) { const P = wiki.pages[pg]; for (const w of parseSongs(P.ex)) for (const n of [...w.p, ...w.c, ...w.l, ...w.m]) put(n, pg); for (const r of P.tb || []) for (const c of r.slice(2, 6)) for (const n of plain(c.replace(/<br ?\/?>/gi, '、')).split(/[、，\/／]/)) put(n, pg); }
+    people.forEach((p, i) => { if (!p || CJK.test(p[0]) || p[1]) return; const w = p[0].split(/\s+/).map(flat); if (w.length !== 2 || w.some(x => x.length < 2)) return; for (const k of [w[1] + w[0], w[0] + w[1]]) { const c = pool.get(k); if (!c) continue; const t = [...c].sort((a, b) => b[1] - a[1]); if (t.length > 1 && t[0][1] < t[1][1] * 2) continue; const j = pid.get(norm(t[0][0])); if (j !== undefined && j !== i) { for (const s of songs) for (const f of [7, 9, 10, 11]) s[f] = [...new Set(s[f].map(z => z === i ? j : z))]; if (!people[j][1]) people[j][1] = p[0]; } else { people[i] = [t[0][0], p[0]]; pid.set(norm(t[0][0]), i); } renamed++; break; } });
+    // 讀音不規則的名字（例如米津玄師）：只在同一部作品的條目裡找最接近的
+    const pgs = new Map(); for (const [pg, l] of byPage) for (const x of l) (pgs.get(x.i) || pgs.set(x.i, []).get(x.i)).push(pg);
+    const vote = new Map(); for (const s of songs) for (const i of new Set([...s[7], ...s[9], ...s[10], ...s[11]])) { const p = people[i]; if (CJK.test(p[0]) || p[1]) continue; const w = p[0].split(/\s+/).map(flat); if (w.length !== 2 || w.join('').length < 8) continue; for (const pg of pgs.get(s[1]) || []) for (const [n, k] of near1.get(pg) || []) { const v = Math.max(near(k, w[1] + w[0]), near(k, w[0] + w[1])); if (v >= .78) { const m = vote.get(i) || vote.set(i, new Map()).get(i); m.set(n, Math.max(m.get(n) || 0, v)); } } }
+    for (const [i, m] of vote) { const t = [...m].sort((a, b) => b[1] - a[1]); if (t.length > 1 && t[0][1] - t[1][1] < .08) continue; const n = t[0][0], j = pid.get(norm(n)), old = people[i][0]; if (j !== undefined && j !== i) { if (people[j][1] && nameLike(people[j][1], old) === false) continue; for (const s of songs) for (const f of [7, 9, 10, 11]) s[f] = [...new Set(s[f].map(z => z === i ? j : z))]; if (!people[j][1]) people[j][1] = old; } else { people[i] = [n, old]; pid.set(norm(n), i); } renamed++; near2.push(old + '→' + n); }
   }
   // OST 與劇中歌專輯
   const find = matcher([...animes, ...bad]), seen = new Set(), nul = ['', '', ''];
@@ -354,6 +397,6 @@ export function build({ names = { title: {}, sub: {} }, themes, wd, wiki, video 
   return {
     date, genres: GENRES.map(g => g[0]), people,
     anime: animes.map(x => [x.jp, x.a.a === x.jp ? '' : x.a.a, x.zh, uniq([x.a.e, ...x.a.sy].filter(s => s.length < 60)).join('|'), x.y, SE[x.a.se] ?? -1, MF.indexOf(x.a.mf), x.src, x.g, x.a.sr.join('|'), x.a.al, x.pg, x.zp]),
-    songs, candidates: [...new Set([...cand.values()].flat().map(c => c.id))], fixes, stats: { wikiN, named, video: videoN }
+    songs, candidates: [...new Set([...cand.values()].flat().map(c => c.id))], fixes, added, renamed, near2, stats: { wikiN, named, video: videoN }
   };
 }

@@ -169,7 +169,7 @@ const reader = await makeReader(), titleFix = JSON.parse(fs.readFileSync('title-
 const make = () => build({ reader, titleFix, names, themes, wd: { lab, base, titles, block, ost }, wiki, video, toTW: OpenCC.Converter({ from: 'cn', to: 'twp' }), date: new Date().toISOString() });
 const old = fs.existsSync('video-meta.json') ? JSON.parse(fs.readFileSync('video-meta.json')) : {};
 video.meta = await getVideoMeta(make().candidates, old); log('影片', Object.keys(video.meta).length);
-const data = make(); log('羅馬字改回日文歌名', data.fixes.length); delete data.candidates; delete data.fixes; log('可播放', data.stats.video);
+const data = make(); log('羅馬字改回日文歌名', data.fixes.length); log('由維基表格新增', data.added); log('人名補日文', data.renamed); for (const k of ['added', 'renamed', 'near2']) delete data[k]; delete data.candidates; delete data.fixes; log('可播放', data.stats.video);
 const count = d => d.songs.reduce((c, s) => (c[s[2]]++, c), [0, 0, 0, 0]), a = count(prev), b = count(data);
 log('OP／ED／劇中歌／OST', b.join('／') + '（上次 ' + a.join('／') + '）');
 // 某一類突然少了兩成以上，多半是來源出錯，不要覆蓋

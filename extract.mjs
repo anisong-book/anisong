@@ -1,5 +1,7 @@
+import { tables } from './tables.mjs';
 // 從日文維基百科原始碼取出：分類、資訊框、歌曲段落（記錄完整的標題路徑）
 export function extract(t) {
+  const t0 = t;
   t = t.replace(/<!--[\s\S]*?-->/g, '').replace(/<ref[^>]*\/>/g, '').replace(/<ref[\s\S]*?<\/ref>/g, '').replace(/\{\{(R|Sfnp?|Refnest|Efn)\|[^{}]*\}\}/gi, '');
   const cats = [...t.matchAll(/\[\[(?:Category|カテゴリ):([^\]|]+)/gi)].map(m => m[1].trim());
   const info = [...t.matchAll(/\{\{\s*Infobox animanga\/([A-Za-z]+)([\s\S]*?)(?=\{\{\s*Infobox animanga\/|\n\}\}\s*\n\s*(?:\{\{Infobox|\{\{(?!Infobox)|'''|『|「)|$)/gi)].map(m => {
@@ -16,5 +18,5 @@ export function extract(t) {
     if (body.some(x => /[「『]/.test(x))) ex.push([path.slice(0, h || undefined).filter(Boolean).join(' > '), ...body]);
     until = j - 1;
   });
-  return { cats, info, ex };
+  const tb = tables(t0); return { cats, info, ex, ...(tb.length && { tb }) };
 }
