@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 60
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.first.outputs.page_url || steps.again.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -45,7 +45,14 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
-      - id: deploy
+      - id: first
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: 發布失敗時等 30 秒再試一次
+        if: steps.first.outcome == 'failure'
+        run: sleep 30
+      - id: again
+        if: steps.first.outcome == 'failure'
         uses: actions/deploy-pages@v4
       - name: 每週留一筆紀錄，避免 GitHub 因長期沒有活動而停用排程
         if: github.event_name == 'schedule'
