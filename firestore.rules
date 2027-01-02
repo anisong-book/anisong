@@ -64,13 +64,60 @@ service cloud.firestore {
       allow delete: if mine() && rested();
     }
 
+    // 網友影片連結：任何人都能看；登入後才能分享、使用、檢舉；只有站長能刪除
+    match /links/{id} {
+      function onlySelf(k) {
+        let me = [request.auth.uid];
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly([k])
+          && request.resource.data[k].size() <= 5000
+          && request.resource.data[k].size() == request.resource.data[k].toSet().size()
+          && request.resource.data[k].removeAll(me) == resource.data[k].removeAll(me);
+      }
+      allow get: if true;
+      allow list: if request.query.limit <= 20;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['song', 'v', 'by', 'rep', 'at'])
+        && request.resource.data.song is string && request.resource.data.song.size() > 0 && request.resource.data.song.size() <= 200
+        && request.resource.data.v is string && request.resource.data.v.matches('^[A-Za-z0-9_-]{11}$')
+        && id == request.resource.data.song + '~' + request.resource.data.v
+        && request.resource.data.by == [request.auth.uid] && request.resource.data.rep == []
+        && request.resource.data.at == request.time
+        && (!exists(/databases/$(database)/documents/site/picks)
+          || !(request.resource.data.v in get(/databases/$(database)/documents/site/picks).data.get('block', [])));
+      allow update: if request.auth != null && (onlySelf('by') || onlySelf('rep'));
+      allow delete: if isAdmin();
+    }
+    // 每首歌預設沿用哪一支：空的才能補上，使用人數較多或原本的被 3 人檢舉才能換掉；一次只能改一首
+    match /linkIndex/{id} {
+      function link(song, v) {
+        return /databases/$(database)/documents/links/$(song + '~' + v);
+      }
+      function weak(song, v) {
+        return !exists(link(song, v)) || get(link(song, v)).data.rep.size() >= 3;
+      }
+      function fits(before) {
+        let d = request.resource.data;
+        let k = d.k;
+        return d.keys().hasOnly(['s', 'k']) && k is string && d.s.diff(before).affectedKeys().hasOnly([k])
+          && (k in d.s
+            ? exists(link(k, d.s[k])) && get(link(k, d.s[k])).data.rep.size() < 3
+              && (!(k in before) || weak(k, before[k])
+                || get(link(k, d.s[k])).data.by.size() > get(link(k, before[k])).data.by.size())
+            : k in before && weak(k, before[k]));
+      }
+      allow get: if true;
+      allow create: if id == 'main' && request.auth != null && (fits({}) || isAdmin());
+      allow update: if id == 'main' && request.auth != null && (fits(resource.data.s) || isAdmin());
+    }
+
     // 個人資料：每個人只能讀寫自己的
     match /users/{uid} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['v', 'favs', 'hist', 'lists', 'names', 'view', 'at'])
+        && request.resource.data.keys().hasOnly(['v', 'favs', 'hist', 'lists', 'names', 'view', 'links', 'at'])
         && request.resource.data.hist.size() <= 500
-        && request.resource.data.favs.size() <= 20000;
+        && request.resource.data.favs.size() <= 20000
+        && request.resource.data.get('links', {}).size() <= 5000;
     }
 
     // 熱榜：任何人都能看；每次只能把一個項目加 1，而且只能寫今天和這個月（台灣時間）
