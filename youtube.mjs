@@ -44,10 +44,17 @@ export function makeMatcher(data) {
   const by = new Map(data.songs.map(s => [s[0], s])), works = new Set(data.anime.flatMap(a => [a[0], a[2]]).map(norm).filter(Boolean));
   // 平台常把歌名翻成英文，所以另外用「作品＋第幾首片頭／片尾曲」來對
   const show = new Map(); data.anime.forEach((a, i) => { for (const n of new Set([a[0], a[1], ...String(a[3] || '').split('|')].map(norm))) if (n.length > 2) (show.get(n) || show.set(n, []).get(n)).push(i); });
+  // 別名剛好是另一個系列作品名稱的開頭時（例如 Demon Slayer），不用來對
+  const allNames = [...show.keys()].sort(), clash = new Map(), head = (i, f, n) => norm(data.anime[i][f]).replace(/^(?:gekijouban|劇場版)/, '').slice(0, n), kin = (i, j) => head(i, 1, 5) === head(j, 1, 5) || head(i, 0, 3) === head(j, 0, 3), vague = (n, i) => {
+    const k = n + '|' + i; if (clash.has(k)) return clash.get(k); const a = data.anime[i]; if (norm(a[0]) === n || norm(a[1]) === n) { clash.set(k, false); return false; }
+    let lo = 0, hi = allNames.length; while (lo < hi) { const m = lo + hi >> 1; allNames[m] < n ? lo = m + 1 : hi = m; } let bad = false;
+    for (; lo < allNames.length && allNames[lo].startsWith(n) && !bad; lo++) bad = show.get(allNames[lo]).some(j => j !== i && !kin(i, j));
+    clash.set(k, bad); return bad;
+  };
   const themes = new Map(); data.songs.forEach(s => { if (s[2] < 2 && !s[4]) { const k = s[1] + '|' + s[2]; (themes.get(k) || themes.set(k, []).get(k)).push(s); } });
   const slot = title => {
     const m = title.normalize('NFKC').match(/^(.+?)[\s\-–—|:]*\b(opening|ending)\b(?:\s+theme)?\s*(\d+)?(?=\s*(?:$|[|"“\-–—:]))/i); if (!m) return [];
-    const c = (show.get(norm(m[1])) || []).map(i => { const l = themes.get(i + '|' + (/^o/i.test(m[2]) ? 0 : 1)) || []; return m[3] ? l.filter(s => (s[3] || 1) === +m[3]) : l; }).filter(l => l.length);
+    const c = (show.get(norm(m[1])) || []).filter(i => !vague(norm(m[1]), i)).map(i => { const l = themes.get(i + '|' + (/^o/i.test(m[2]) ? 0 : 1)) || []; return m[3] ? l.filter(s => (s[3] || 1) === +m[3]) : l; }).filter(l => l.length);
     return c.length === 1 && new Set(c[0].map(s => norm(s[5]))).size === 1 ? [c[0][0][0]] : [];
   };
   const byName = (title, channel) => {
@@ -64,8 +71,8 @@ export function makeMatcher(data) {
   const type = new Map(data.songs.map(s => [s[0], s[2]]));
   return (title, channel) => {
     if (!wideName.has(channel)) return byName(title, channel); if (!THEME.test(title) || NOTSONG.test(title)) return [];
-    const l = slot(title); if (l.length) return l; const op = /\b(?:opening|NC ?OP|OP ?\d*)\b/i.test(title), ed = /\b(?:ending|NC ?ED|ED ?\d*)\b/i.test(title);
-    return byName(title, channel).filter(i => op === ed || type.get(i) === (op ? 0 : 1));
+    const op = /\b(?:opening|NC ?OP|OP ?\d*)\b/i.test(title), ed = /\b(?:ending|NC ?ED|ED ?\d*)\b/i.test(title);
+    const l = byName(title, channel).filter(i => op === ed || type.get(i) === (op ? 0 : 1)); return l.length ? l : slot(title);
   };
 }
 /* 頻道像不像這位歌手的官方頻道 */
