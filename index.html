@@ -32,6 +32,7 @@ h1{font:400 clamp(32px,5vw,46px)/1.05 "Dela Gothic One",sans-serif;margin:0 0 12
 <input id="q" type="search" placeholder="搜尋歌名、歌手、作曲、動畫" aria-label="搜尋歌曲" autocomplete="off">
 <p id="status" role="status">正在讀取歌曲資料…</p>
 <p id="note" hidden>這裡是預覽版。封面、頁面內播放和登入請到<a href="https://anisong-book.github.io/anisong/" target="_blank" rel="noopener">正式網站</a>。</p>
+<div id="tabs" role="group" aria-label="頁面"><button data-p="songs">全部歌曲</button><button data-p="rank">熱榜</button><button data-p="share">網友歌單</button></div>
 </div></header>
 <style>
 #panel{background:var(--panel);border-bottom:1px solid var(--line);padding:4px 16px 14px}
@@ -88,6 +89,12 @@ main{padding:18px 16px 60px}
 #pick{position:fixed;inset:auto auto 14px 16px;max-width:min(860px,calc(100vw - 32px));z-index:7;display:flex;flex-wrap:wrap;gap:7px;align-items:center;background:#1a1613;color:#fff;border-radius:12px;padding:11px 13px;box-shadow:0 10px 40px #0008}#pick strong{width:100%;font-size:15px}#pick button{background:none;border-color:#fff6;color:#fff;min-height:40px;font-size:14px;padding:0 11px}#pick button:first-of-type{background:#ffd21f;color:#1a1613}.picking main{padding-bottom:190px}@media(min-width:1000px){body:has(#player:not([hidden])) #pick{max-width:calc(100vw - 450px)}}
 dialog{border:1.5px solid var(--ink);border-radius:14px;background:var(--bg);color:var(--ink);width:min(520px,calc(100vw - 28px));padding:20px;max-height:calc(100dvh - 28px)}dialog::backdrop{background:#0009}dialog h2{margin:0 0 12px;font-size:23px}fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:10px 0 12px}legend{font-weight:700;padding:0 8px 0 0}#rnd-r label{display:flex;align-items:center;gap:9px;min-height:40px;cursor:pointer}#rnd-r small{margin-inline-start:auto;color:var(--dim)}#rnd-r label:has(:disabled){opacity:.5}input[type=radio]{width:19px;height:19px;accent-color:#b8103a;flex:none;margin:0}.pills{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}.pills label{display:flex;gap:7px;align-items:center;min-height:40px;cursor:pointer}dialog input[type=number],dialog input[type=text]{min-height:44px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);padding:0 12px;width:110px}dialog input[type=text]{width:100%;display:block;margin-top:5px}.hint{color:var(--dim);font-size:14px;margin:6px 0}#rnd-s{font-weight:700;margin:4px 0 12px}.foot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.main{background:#b8103a;color:#fff;border-color:#b8103a;font-weight:700}button:disabled{opacity:.45;cursor:default}#acc-x{margin-top:14px}
 #toast{position:fixed;inset:auto 0 calc(var(--ph,0px) + 20px);margin:auto;width:fit-content;max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:10px;z-index:20;font-size:15px}
+#tabs{display:flex;gap:7px;margin-top:12px;flex-wrap:wrap}#tabs button{border:2px solid #1a1613;background:none;font-weight:700}#tabs [aria-pressed=true]{background:#1a1613;color:#ffd21f}
+.seg{display:flex;flex-wrap:wrap}.seg button{border-radius:0;margin-inline-start:-1.5px}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}.seg [aria-pressed=true]{background:var(--on);border-color:var(--ink);position:relative;font-weight:700}
+.pg{padding:20px 16px 90px;max-width:1060px;min-height:60vh}.pg-h{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.pg-h h2{margin:0 12px 0 0;font-size:26px}.pg-h input{flex:1 1 220px}.rows ol,.rows ul{list-style:none;margin:10px 0 0;padding:0}.rows li[data-id],.rows li:has(>.go){display:flex;gap:13px;align-items:center;padding:8px 4px;border-top:1px solid var(--line)}.rows li.playing{background:var(--on)}.rows li .cv{width:50px;flex:none}.rows li .cv .ty{font-size:10px;padding:3px 4px}.rows li .cv span{font-size:9px;padding:15px 2px 2px}.rows .tx{flex:1}.rows .tx b,.rows .tx span,.rows .go b,.rows .go span{display:block;overflow-wrap:anywhere}.rows .tx b,.rows .go b{font-size:17px;line-height:1.35}.rows .tx span,.rows .go span{color:var(--dim);font-size:14px}.rows .go{flex:1;text-align:start;border:0;background:none;padding:6px 4px}.no{width:44px;flex:none;text-align:center;font:400 20px/1 "Dela Gothic One",sans-serif;color:var(--dim)}.no.hot{color:var(--hot);font-size:29px}.rows .act button{min-height:38px;padding:0 11px;font-size:14px}
+.rows li[data-s]{border:1.5px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}.rows li[data-s].open{border-color:var(--ink)}.sh-h{display:flex;gap:14px;align-items:center;margin-bottom:10px}.sh-c{display:flex;gap:4px;flex:none}.sh-c .ty{display:none}.rows .sh-c .cv{width:46px}.sh-c .cv span{display:none}
+#up label{display:block;margin-bottom:10px}#up select{width:100%;display:block;margin-top:5px}#up-e{color:var(--hot);font-weight:700;margin:4px 0}
+@media(max-width:640px){.rows li[data-id]{flex-wrap:wrap}.rows li[data-id] .act{width:100%;justify-content:flex-end}.sh-c>:nth-child(n+3){display:none}.no{width:34px}}
 #more{width:100%;margin-top:16px}#empty{padding:30px 0;color:var(--dim)}
 footer{border-top:1px solid var(--line);padding:20px 16px;color:var(--dim);font-size:14px}
 @media(max-width:760px){#list.list li{grid-template-columns:76px minmax(0,1fr)}#list.mini li{grid-template-columns:54px minmax(0,1fr)}#list.list .act,#list.mini .act{grid-column:2}.picking #list.list li{grid-template-columns:30px 76px minmax(0,1fr)}.picking #list.mini li{grid-template-columns:30px 54px minmax(0,1fr)}.picking #list.list .act,.picking #list.mini .act{grid-column:3}.cv{align-self:start}#pick{bottom:calc(var(--ph,0px) + 12px);right:16px}#player{inset-inline:8px;width:auto;bottom:8px}#screen{max-height:32vh;width:100%}#lib{inset-inline:8px;width:auto}}
@@ -102,7 +109,9 @@ footer{border-top:1px solid var(--line);padding:20px 16px;color:var(--dim);font-
 <button id="more" hidden>顯示更多</button>
 </main>
 </div>
-<footer><div class="in">片頭曲與片尾曲來自 <a href="https://animethemes.moe" target="_blank" rel="noopener">AnimeThemes</a>；劇中歌與作品類型整理自<a href="https://ja.wikipedia.org" target="_blank" rel="noopener">日文維基百科</a>，依 <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hant" target="_blank" rel="noopener">CC BY-SA 4.0</a> 授權，每首附原條目連結；改編來源與中文譯名參考 <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a>；原聲帶來自 <a href="https://musicbrainz.org" target="_blank" rel="noopener">MusicBrainz</a>；作品封面由 <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a> 提供，版權屬於各作品權利人。本站只提供資料查詢，不存放音樂與圖片檔案。</div></footer>
+<section id="rank" class="pg in" hidden><div class="pg-h"><h2>熱榜</h2><div id="rk-k" class="seg" role="group" aria-label="榜單"></div><div id="rk-p" class="seg" role="group" aria-label="期間"></div><button id="rk-play" class="main" hidden>播放整個榜單</button><button id="rk-rnd" hidden>隨機播放榜單</button></div><p class="hint">每首歌播放滿 30 秒計 1 次，同一台裝置每天每首最多計 1 次。搜尋熱榜只統計作品、歌手和歌名。日期以台灣時間為準。</p><div id="rk-l" class="rows"></div></section>
+<section id="share" class="pg in" hidden><div class="pg-h"><h2>網友歌單</h2><button id="sh-up" class="main">分享我的歌單</button><input id="sh-q" type="search" placeholder="搜尋歌單、暱稱、作品" aria-label="搜尋網友歌單" autocomplete="off"><div id="sh-s" class="seg" role="group" aria-label="排序"></div></div><div id="sh-l" class="rows"></div></section>
+<footer><div class="in">片頭曲與片尾曲來自 <a href="https://animethemes.moe" target="_blank" rel="noopener">AnimeThemes</a>；劇中歌與作品類型整理自<a href="https://ja.wikipedia.org" target="_blank" rel="noopener">日文維基百科</a>，依 <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hant" target="_blank" rel="noopener">CC BY-SA 4.0</a> 授權，每首附原條目連結；改編來源與中文譯名參考 <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a>；原聲帶來自 <a href="https://musicbrainz.org" target="_blank" rel="noopener">MusicBrainz</a>；作品封面由 <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a> 提供，版權屬於各作品權利人。本站只提供資料查詢，不存放音樂與圖片檔案。熱榜只匿名累計次數，不記錄是誰播放或搜尋。</div></footer>
 <section id="player" aria-label="播放視窗" hidden><div class="top"><b id="p-t"></b><button id="p-x">關閉</button></div><div id="screen"></div><p id="p-v"></p>
 <div class="ctl"><button id="p-prev" aria-label="上一首"></button><button id="p-go" aria-label="播放"></button><button id="p-next" aria-label="下一首"></button><button id="p-r" aria-label="重複方式"></button><button id="p-q">播放列表</button></div>
 <div class="alt"><span>不是這首？</span><a id="p-y" target="_blank" rel="noopener">在 YouTube 搜尋</a><a id="p-b" target="_blank" rel="noopener">在 Bilibili 搜尋</a></div></section>
@@ -110,10 +119,11 @@ footer{border-top:1px solid var(--line);padding:20px 16px;color:var(--dim);font-
 <div id="pick" role="group" aria-label="選取的歌曲" hidden><strong id="pick-n"></strong><button data-p="play">依序播放</button><button data-p="rnd">隨機播放</button><button data-p="add">加入播放列表</button><button data-p="save">存成歌單</button><button data-p="all">全選目前結果</button><button data-p="none">取消勾選</button><button data-p="close">結束選取</button></div>
 <dialog id="rnd" aria-labelledby="rnd-h"><form id="rnd-f"><h2 id="rnd-h">隨機播放</h2><fieldset><legend>從哪裡挑</legend><div id="rnd-r"></div><p class="hint">想指定年份、類型或歌手，先在篩選條件勾好，再選「目前篩選結果」。</p></fieldset>
 <fieldset><legend>播幾首</legend><div class="pills"><label><input type="radio" name="count" value="10"><span>10 首</span></label><label><input type="radio" name="count" value="20" checked><span>20 首</span></label><label><input type="radio" name="count" value="50"><span>50 首</span></label><label><input type="radio" name="count" value="all"><span>全部</span></label><label><input type="radio" name="count" value="x"><span>自訂</span></label><input type="number" id="rnd-c" name="custom" value="30" min="1" max="1000" aria-label="自訂首數" hidden></div></fieldset>
-<fieldset><legend>版本</legend><div class="pills"><label><input type="checkbox" name="short"><span>不要短版</span></label><label><input type="checkbox" name="live"><span>不要現場版</span></label></div></fieldset>
+<fieldset><legend>版本</legend><div class="pills"><label><input type="radio" name="ver" value="" checked><span>不限</span></label><label><input type="radio" name="ver" value="t"><span>只要短版</span></label><label><input type="radio" name="ver" value="fm"><span>只要完整版和 MV</span></label><label><input type="radio" name="ver" value="-t"><span>不要短版</span></label><label><input type="checkbox" name="live"><span>不要現場版</span></label></div></fieldset>
 <p id="rnd-s" role="status"></p><div class="foot"><button type="button" id="rnd-x">取消</button><button type="button" id="rnd-add">加到播放列表後面</button><button type="button" id="rnd-go" class="main">開始播放</button></div></form></dialog>
 <dialog id="ln" aria-labelledby="ln-h"><form method="dialog"><h2 id="ln-h">存成歌單</h2><label>歌單名稱<input id="ln-in" type="text" maxlength="40" autocomplete="off" placeholder="例如：開車聽"></label><p class="hint">同名的歌單會被更新。</p><div class="foot"><button value="no" formnovalidate>取消</button><button value="ok" class="main">儲存</button></div></form></dialog>
 <dialog id="acc" aria-labelledby="acc-h"><h2 id="acc-h">帳號</h2><div id="acc-in"><p>登入後，收藏、播放紀錄、歌單和顯示設定會存到雲端，換手機或電腦也看得到。</p><p class="hint">登入會把你的 Google 名稱和 Email 提供給本站的登入系統，網站管理者看得到，不會公開顯示。不登入也能使用所有功能。</p><button id="acc-go" class="main">用 Google 帳號登入</button></div><div id="acc-out" hidden><p><b id="acc-n"></b> 已登入，正在同步收藏、播放紀錄、歌單和顯示設定。</p><p class="hint">登出後，這台裝置上的資料會移除，下次登入會再回來。</p><div class="foot"><button id="acc-del">刪除雲端資料</button><button id="acc-so" class="main">登出</button></div></div><button id="acc-x">關閉</button></dialog>
+<dialog id="up" aria-labelledby="up-h"><form id="up-f"><h2 id="up-h">分享歌單</h2><label>要分享的歌單<select id="up-l"></select></label><label>歌單名稱<input id="up-n" type="text" maxlength="40" autocomplete="off"></label><label>顯示的暱稱<input id="up-b" type="text" maxlength="20" autocomplete="off"></label><p class="hint">所有人都看得到歌單名稱、暱稱和歌曲，請不要填真名。你的 Google 名稱和 Email 不會顯示。同名的歌單會更新成新內容，最多 300 首。</p><p id="up-e" role="alert"></p><div class="foot"><button type="button" id="up-x">取消</button><button id="up-go" class="main">公開分享</button></div></form></dialog>
 <div id="toast" role="status" hidden></div>
 <script src="firebase-config.js"></script>
 <!--DATA-->
@@ -143,7 +153,7 @@ let toastT;function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;c
 const VIEWS={list:'清單',card:'封面',mini:'精簡'};let viewMode=load('view','list');if(!VIEWS[viewMode])viewMode='list';
 const byId=new Map(),SV=p=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="${p}"/></svg>`,IC={play:SV('M7 4v16l13-8z'),pause:SV('M6 4h4v16H6zM14 4h4v16h-4z'),prev:SV('M5 4h3v16H5zM20 4v16L9 12z'),next:SV('M16 4h3v16h-3zM4 4v16l11-8z')};
 const S={q:'',sort:'new',all:false};
-const web=!window.claude&&self===top; // 獨立網站才把篩選條件寫進網址
+const HASH0=location.hash,web=!window.claude&&self===top; // 獨立網站才把篩選條件寫進網址
 
 function prepare(){
  const nm=D.people.map(p=>norm(p.join('|'))),au0=D.genres.length-AUD;
@@ -252,10 +262,10 @@ function coverHTML(r){
  return `<div class="cv" data-al="${al||''}" style="${/^#[0-9a-f]{6}$/i.test(c[1]||'')?'--c:'+c[1]:''}">${u?`<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:`<span>${esc(names(r.x)[0]||r.s)}</span>`}<i class="ty ty${r.ty}">${BADGE[r.ty]}${r.n||''}</i></div>`;
 }
 async function covers(){
- if(!useCover||covBusy||covOff||viewMode==='mini')return;covBusy=true;
+ if(!useCover||covBusy||covOff)return;covBusy=true;
  try{
   for(;;){
-   const need=[...new Set([...document.querySelectorAll('.cv[data-al]')].map(e=>+e.dataset.al).filter(a=>a&&!fresh(a)))].slice(0,50);if(!need.length)break;
+   const need=[...new Set([...document.querySelectorAll('.cv[data-al]')].filter(e=>e.offsetParent).map(e=>+e.dataset.al).filter(a=>a&&!fresh(a)))].slice(0,50);if(!need.length)break;
    const q=`{Page(perPage:50){media(id_in:[${need}],type:ANIME){id bannerImage coverImage{large extraLarge color}}}}`;
    const res=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:q})});
    if(res.status===429){await new Promise(r=>setTimeout(r,61000));continue}
@@ -334,7 +344,7 @@ function libDraw(){
  for(const b of $('lib-tabs').children)b.setAttribute('aria-pressed',b.dataset.tab===tab);
  const o=$('lib-b'),y=o.scrollTop;let h='';
  if(tab==='q')h=Q.ids.length?`<div class="tools"><button data-do="shuf">打亂順序</button><button data-do="saveq">存成歌單</button><button data-do="clearq">清空</button></div><ol>${Q.ids.map((id,i)=>line(id,'',B('up','↑','往上移')+B('down','↓','往下移')+B('del','×','從列表移除'),i)).join('')}</ol>`:'<p>播放列表是空的。點歌曲的「▶ 播放」會接著播目前清單，也可以按「＋列表」自己排。</p>';
- if(tab==='l'){const k=Object.keys(lists);h=k.length?`<ul>${k.map(n=>`<li data-n="${esc(n)}"><button class="go" data-do="lplay"><b>${esc(n)}</b><span>${num(lists[n].length)} 首</span></button>${B('lrnd','隨機','隨機播放這個歌單')}${B('ladd','＋','加入播放列表')}${B('ldel','×','刪除歌單')}</li>`).join('')}</ul>`:'<p>還沒有歌單。先排好播放列表，再按「存成歌單」。</p>'}
+ if(tab==='l'){const k=Object.keys(lists);h=k.length?`<ul>${k.map(n=>`<li data-n="${esc(n)}"><button class="go" data-do="lplay"><b>${esc(n)}</b><span>${num(lists[n].length)} 首</span></button>${B('lrnd','隨機','隨機播放這個歌單')}${B('ladd','＋','加入播放列表')}${B('lshare','分享','分享給網友')}${B('ldel','×','刪除歌單')}</li>`).join('')}</ul>`:'<p>還沒有歌單。先排好播放列表，再按「存成歌單」。</p>'}
  if(tab==='h'){let day='';h=hist.length?`<div class="tools"><button data-do="hall">全部加入播放列表</button><button data-do="hclr">清除紀錄</button></div><ul>${hist.map(([id,t],i)=>{const d=new Date(t),s=d.toLocaleDateString('zh-TW',{month:'long',day:'numeric',weekday:'short'}),hd=s!==day?`<li class="day">${s}</li>`:'';day=s;return hd+line(id,'・'+d.toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false}),B('hadd','＋','加入播放列表')+B('hdel','×','刪除這筆紀錄'),i)}).join('')}</ul>`:'<p>還沒有播放紀錄。在網站裡播過的歌會出現在這裡，最多保留 500 筆。</p>'}
  o.innerHTML=h;o.scrollTop=y;mark();
 }
@@ -350,6 +360,7 @@ function libDo(e){
  else if(d==='lplay')start(playable(lists[n].map(x=>byId.get(x))));
  else if(d==='lrnd')start(shuffle(playable(lists[n].map(x=>byId.get(x)))));
  else if(d==='ladd')enqueue(playable(lists[n].map(x=>byId.get(x))));
+ else if(d==='lshare')openShare(n);
  else if(d==='ldel'){if(!sure('確定刪除'))return;delete lists[n];saved();libDraw()}
  else if(d==='hadd')enqueue(playable([byId.get(id)]));
  else if(d==='hall')enqueue(playable(hist.map(x=>byId.get(x[0]))));
@@ -374,7 +385,7 @@ function pickDo(d){
 
 /* ---------- 隨機播放 ---------- */
 const RANGE={view:['目前篩選結果',()=>view],pick:['我勾選的歌曲',pickRows],fav:['我的收藏',()=>rows.filter(r=>favs.has(r.id))],new:['還沒播過的',()=>rows.filter(r=>!played.has(r.id))],hist:['播放過的',()=>[...played].map(i=>byId.get(i))],all:['全部歌曲',()=>rows]};
-const rndPool=k=>{const f=$('rnd-f');return playable(RANGE[k][1]().filter(r=>r&&!(f.short.checked&&r.vc==='t')&&!(f.live.checked&&r.vc==='l')))};
+const rndPool=k=>{const f=$('rnd-f');return playable(RANGE[k][1]().filter(r=>r&&(!f.ver.value||(f.ver.value==='-t'?r.vc!=='t':f.ver.value.includes(r.vc)))&&!(f.live.checked&&r.vc==='l')))};
 function rndDraw(){
  const f=$('rnd-f');for(const i of f.range){const n=rndPool(i.value).length;i.disabled=!n;i.parentNode.querySelector('small').textContent=`${num(n)} 首可播放`}
  if(f.range.value&&[...f.range].find(i=>i.checked)?.disabled)([...f.range].find(i=>!i.disabled)||{}).checked=true;
@@ -385,7 +396,7 @@ function openRnd(k){if(needSite())return;const f=$('rnd-f');for(const i of f.ran
 function rndDo(add){const all=rndPool($('rnd-f').range.value),l=shuffle(all).slice(0,rndN(all.length));$('rnd').close();add?enqueue(l):start(l)}
 
 /* ---------- Google 登入與同步（Firebase；設定檔是 firebase-config.js） ---------- */
-const FB=window.FIREBASE_CONFIG,SDK='https://www.gstatic.com/firebasejs/10.12.2/';let me=null,fb;
+const FB=window.FIREBASE_CONFIG,SDK='https://www.gstatic.com/firebasejs/10.12.2/';let me=null,fb,cloudReady=Promise.resolve();
 const pack=()=>({v:1,favs:[...favs],hist:hist.map(h=>h.join('|')),lists,names:nameMode,view:viewMode});
 function unpack(d,merge){
  const H=(d.hist||[]).map(s=>{const i=s.lastIndexOf('|');return[s.slice(0,i),+s.slice(i+1)]});
@@ -398,12 +409,12 @@ async function initCloud(){
  if(!FB?.apiKey||!embed)return;$('login').hidden=false;
  try{
   const[a,u,f]=await Promise.all(['app','auth','firestore'].map(m=>import(SDK+`firebase-${m}.js`)));
-  const app=a.initializeApp(FB),auth=u.getAuth(app),db=f.getFirestore(app);let un,T,dirty=false;fb={a,u,f,auth};
+  const app=a.initializeApp(FB),auth=u.getAuth(app),db=f.getFirestore(app);let un,T,dirty=false;fb={a,u,f,auth,db};
   const ref=()=>f.doc(db,'users',me.uid),send=async()=>{clearTimeout(T);if(!me||!dirty)return;dirty=false;try{await f.setDoc(ref(),{...pack(),at:f.serverTimestamp()});keep('cloudDirty',false)}catch(e){dirty=true;console.error(e);toast('雲端同步失敗，資料仍保存在這台裝置')}};
   const wipe=()=>{favs=new Set;hist=[];lists={};saved();for(const k of['cloudUid','cloudDirty'])try{localStorage.removeItem(k)}catch{}};
-  Object.assign(fb,{send,async out(){await send();un?.();cloud=null;wipe();await u.signOut(auth);libDraw();render(true)},async erase(){un?.();clearTimeout(T);dirty=false;cloud=null;await f.deleteDoc(ref());wipe();await u.signOut(auth);libDraw();render(true)}});
+  Object.assign(fb,{send,async out(){await send();un?.();cloud=null;wipe();await u.signOut(auth);libDraw();render(true)},async erase(){let left;try{for(const d of(await f.getDocs(f.query(f.collection(db,'shared'),f.where('uid','==',me.uid),f.limit(20)))).docs)await f.deleteDoc(d.ref)}catch(e){left=e}un?.();clearTimeout(T);dirty=false;cloud=null;await f.deleteDoc(ref());wipe();await u.signOut(auth);libDraw();render(true);if(left)throw left}});
   u.onAuthStateChanged(auth,async x=>{
-   un?.();me=x;cloud=null;$('login').textContent=x?(x.displayName||'已登入').slice(0,12):'Google 登入';if(!x)return;
+   un?.();me=x;cloud=null;if(pg==='share'&&sh.l.length)shareDraw();$('login').textContent=x?(x.displayName||'已登入').slice(0,12):'Google 登入';if(!x)return;
    try{
     const old=load('cloudUid','');if(old&&old!==x.uid)wipe();
     const s=await f.getDoc(ref()),merge=old!==x.uid||load('cloudDirty',false);if(s.exists())unpack(s.data(),merge);
@@ -416,6 +427,129 @@ async function initCloud(){
 }
 function account(){$('acc-in').hidden=!!me;$('acc-out').hidden=!me;if(me)$('acc-n').textContent=me.displayName||'';$('acc').showModal()}
 async function signIn(){if(!fb)return toast('登入功能還在載入，請再按一次');try{await fb.u.signInWithPopup(fb.auth,new fb.u.GoogleAuthProvider());$('acc').close();toast('登入成功，開始同步')}catch(e){console.error(e);if(!/popup-closed|cancelled/.test(e.code))toast(/popup-blocked/.test(e.code)?'瀏覽器擋住了登入視窗，請允許彈出視窗':'登入失敗，請稍後再試')}}
+
+/* ---------- 熱榜：匿名累計次數，只存「哪首歌、哪個作品或歌手」，不存搜尋原文，也不記錄是誰 ---------- */
+// 一律用台灣日期；每次寫入當日與當月兩份，週榜加總每日，年榜加總每月
+const twDay=(d=0)=>new Date(Date.now()+288e5-d*864e5).toISOString().slice(0,10);
+async function count(kind,key){
+ if(!fb?.db)return;const day=twDay(),c=load('cnt1',{}),id=kind+key;if(c.day!==day){c.day=day;c.k=[]}if(c.k.includes(id))return; // 同一裝置同一天只算一次
+ c.k.push(id);keep('cnt1',c);
+ try{const b=fb.f.writeBatch(fb.db);for(const p of['d-'+day,'m-'+day.slice(0,7)])b.set(fb.f.doc(fb.db,'stats',`${kind}-${p}`),{c:{[key]:fb.f.increment(1)},last:key},{merge:true});await b.commit()}catch(e){console.warn('熱榜沒有記到',e.code||e)}
+}
+let heard=0,heardId='';
+setInterval(()=>{if(!now||!ytOK)return;if(heardId!==now.id+noted){heardId=now.id+noted;heard=0}if(yt?.getPlayerState?.()===1&&++heard===30)count('play',now.id)},1000);
+// 把搜尋文字對應到已知的作品、歌手或歌名；對不到就不計
+let ENT;
+function entity(q){
+ const n=norm(q);if(n.length<2)return'';
+ if(!ENT){ENT=new Map();const add=(t,k,w)=>{const m=norm(t);if(m.length<2)return;const o=ENT.get(m);if(!o||o[1]<w)ENT.set(m,[k,w])};const ca={},cp={};
+  for(const r of rows){if(r.x.al)(ca[r.x.al]??=[0,r.x])[0]++;for(const i of r.ar)cp[i]=(cp[i]||0)+1}
+  for(const r of rows){add(r.s,'s'+r.id,1);if(r.ro)add(r.ro,'s'+r.id,1)}
+  for(const i in cp)for(const t of D.people[i])if(t)add(t,'p'+D.people[i][0],1e3+cp[i]);
+  for(const al in ca){const[c,x]=ca[al];for(const t of[x.zh,x.a,x.ro])if(t)add(t,'a'+al,1e6+c)}}
+ const hit=ENT.get(n);if(hit)return hit[0];
+ let best=['',0];for(const[m,[k,w]]of ENT)if(m.startsWith(n)&&w>best[1])best=[k,w];return best[1]>=1e3?best[0]:'';
+}
+let findT;function countFind(){clearTimeout(findT);const q=S.q;if(!q||!view.length)return;findT=setTimeout(()=>{if(S.q===q){const k=entity(q);if(k)count('find',k)}},2500)}
+const ofAl=()=>ofAl.m??=new Map(rows.filter(r=>r.x.al).map(r=>[String(r.x.al),r.x]));
+const ofName=()=>ofName.m??=new Set(rows.flatMap(r=>r.ar.map(i=>D.people[i][0])));
+function named(k){const v=k.slice(1);if(k[0]==='a'){const x=ofAl().get(v);return x&&['作品',names(x)[0]]}if(k[0]==='p')return ofName().has(v)?['歌手',v]:null;if(k[0]==='s'){const r=byId.get(v);return r&&['歌曲',r.s]}}
+const PER={d:'本日',w:'本週',m:'本月',y:'年度'},rk={kind:'play',per:'d',top:[]},rkCache={};
+function docsOf(p){const t=twDay();if(p==='d')return['d-'+t];if(p==='m')return['m-'+t.slice(0,7)];if(p==='y')return Array.from({length:+t.slice(5,7)},(_,i)=>`m-${t.slice(0,4)}-${String(i+1).padStart(2,'0')}`);const wd=(new Date(t+'T00:00Z').getUTCDay()+6)%7;return Array.from({length:wd+1},(_,i)=>'d-'+twDay(i))}
+const why=e=>/permission/.test(e?.code||'')?'這個功能還在設定中，請稍後再來。':'讀取失敗，請檢查網路後再試。';
+async function rankDraw(){
+ for(const[id,v]of[['rk-k',rk.kind],['rk-p',rk.per]])for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset.v===v);
+ const o=$('rk-l'),key=rk.kind+rk.per;$('rk-play').hidden=$('rk-rnd').hidden=true;
+ if(!embed||!FB)return o.innerHTML='<p class="hint">熱榜要在正式網站才看得到。</p>';
+ if(!rkCache[key]||Date.now()-rkCache[key].t>3e5){o.innerHTML='<p class="hint">讀取中…</p>';
+  try{await cloudReady;if(!fb)throw 0;const sum={};for(const s of await Promise.all(docsOf(rk.per).map(d=>fb.f.getDoc(fb.f.doc(fb.db,'stats',`${rk.kind}-${d}`)))))if(s.exists())for(const[k,n]of Object.entries(s.data().c||{}))if(n>0)sum[k]=(sum[k]||0)+n;rkCache[key]={t:Date.now(),l:Object.entries(sum).sort((a,b)=>b[1]-a[1])}}
+  catch(e){console.warn(e);if(key===rk.kind+rk.per)o.innerHTML=`<p class="hint">${why(e)}</p>`;return}}
+ if(key!==rk.kind+rk.per)return;
+ const l=rkCache[key].l.filter(([k])=>rk.kind==='play'?byId.has(k):named(k)).slice(0,100);rk.top=l;let rank=0,last=0;
+ const no=(n,i)=>{if(n!==last){rank=i+1;last=n}return`<b class="no${rank<4?' hot':''}">${rank}</b>`};
+ o.innerHTML=!l.length?`<p class="hint">${PER[rk.per]}還沒有資料。${rk.kind==='play'?'在網站裡播放滿 30 秒就會計入。':'搜尋作品、歌手或歌名後就會計入。'}</p>`:`<ol>${l.map(([k,n],i)=>rk.kind==='play'?songLine(byId.get(k),no(n,i),`${num(n)} 次`):(([t,v])=>`<li>${no(n,i)}<button class="go" data-do="find" data-v="${esc(v)}"><b>${esc(v)}</b><span>${t}・${num(n)} 次搜尋</span></button></li>`)(named(k))).join('')}</ol>`;
+ if(rk.kind==='play'&&l.length)$('rk-play').hidden=$('rk-rnd').hidden=false;
+ mark();covers();
+}
+const songLine=(r,pre,note)=>`<li data-id="${esc(r.id)}">${pre}${coverHTML(r)}<div class="tx"><b>${esc(r.s)}</b><span>${esc([who(r),names(r.x)[0]].filter(Boolean).join('・'))}${note?'・'+note:''}</span></div><div class="act">${r.v?`<button class="main" data-do="play" aria-label="播放 ${esc(r.s)}">播放</button><button data-do="add" aria-label="把 ${esc(r.s)} 加入播放列表">＋列表</button>`:`<a href="${find('yt',query(r))}" target="_blank" rel="noopener">YouTube</a>`}</div></li>`;
+const rkRows=()=>rk.top.map(([k])=>byId.get(k));
+// 從某個榜單或歌單點播放：接著播那份清單
+function playIn(l,r){const ids=playable(l),i=ids.findIndex(x=>byId.get(x).v===r.v);start(ids,Math.max(0,i))}
+
+/* ---------- 網友歌單 ---------- */
+const sh={sort:'at',q:'',l:[],open:''},grams=s=>{const n=norm(s),o=[];for(let i=0;i<n.length-1;i++)o.push(n.slice(i,i+2));return o};
+const sid=d=>d.ids.map(i=>byId.get(i)).filter(Boolean);
+async function shareLoad(){
+ for(const b of $('sh-s').children)b.setAttribute('aria-pressed',b.dataset.v===sh.sort);
+ const o=$('sh-l');if(!embed||!FB)return o.innerHTML='<p class="hint">網友歌單要在正式網站才看得到。</p>';
+ o.innerHTML='<p class="hint">讀取中…</p>';const stamp=sh.stamp=Symbol();
+ try{
+  await cloudReady;if(!fb)throw 0;const{f,db}=fb,C=f.collection(db,'shared'),g=grams(sh.q);let qs;
+  if(sh.sort==='me'){if(!me){o.innerHTML='<p class="hint">登入後就能看到自己分享的歌單。</p>';return}qs=f.query(C,f.where('uid','==',me.uid),f.limit(20))}
+  else qs=g.length?f.query(C,f.where('k','array-contains',g[0]),f.limit(60)):f.query(C,f.orderBy(sh.sort,'desc'),f.limit(60));
+  const s=await f.getDocs(qs);if(sh.stamp!==stamp)return;
+  sh.l=s.docs.map(d=>({id:d.id,...d.data()})).filter(d=>(sh.sort==='me'||(d.rep||[]).length<3)&&g.every(x=>d.k.includes(x))&&(g.length||!sh.q||norm(d.name+d.by).includes(norm(sh.q))));
+  const T=d=>d.at?.toMillis?.()||0;sh.l.sort((a,b)=>sh.sort==='ln'?b.ln-a.ln||T(b)-T(a):T(b)-T(a));
+  if(sh.link){const k=sh.link,i=sh.l.findIndex(d=>d.id===k);sh.link='';sh.open=k;if(i>=0)sh.l.unshift(...sh.l.splice(i,1));else{const d=await f.getDoc(f.doc(db,'shared',k));if(d.exists())sh.l.unshift({id:d.id,...d.data()});else toast('這份歌單已經不在了')}}
+  shareDraw();
+ }catch(e){console.warn(e);if(sh.stamp===stamp)o.innerHTML=`<p class="hint">${why(e)}</p>`}
+}
+function shareDraw(){
+ const o=$('sh-l');if(!sh.l.length)return o.innerHTML=`<p class="hint">${sh.q?'找不到符合的歌單，換個關鍵字試試。':sh.sort==='me'?'你還沒有分享過歌單。':'還沒有人分享歌單，來當第一個吧！'}</p>`;
+ o.innerHTML=`<ul>${sh.l.map(d=>{const l=sid(d),mine=me?.uid===d.uid,lk=me&&d.like.includes(me.uid),op=sh.open===d.id,w=[...new Set(l.map(r=>names(r.x)[0]).filter(Boolean))].slice(0,4).join('、');
+  return`<li data-s="${esc(d.id)}" class="${op?'open':''}"><div class="sh-h"><div class="sh-c">${l.filter((r,i)=>l.findIndex(z=>z.x===r.x)===i).slice(0,4).map(r=>`<div data-id="${esc(r.id)}">${coverHTML(r)}</div>`).join('')}</div><div class="tx"><b>${esc(d.name)}</b><span>${esc(d.by)}・${num(l.length)} 首・${d.at?.toDate?d.at.toDate().toLocaleDateString('zh-TW'):'剛剛'}</span><span>${esc(w)}</span></div></div>
+  <div class="act"><button class="main" data-do="s-play">播放</button><button data-do="s-rnd">隨機</button><button data-do="s-open" aria-expanded="${op}">${op?'收合':'看歌曲'}</button><button data-do="s-like" aria-pressed="${!!lk}">${lk?'♥':'♡'} ${num(d.ln)}</button><button data-do="s-save">存到我的歌單</button><button data-do="s-link">複製連結</button>${mine?'<button data-do="s-del">刪除分享</button>':`<button data-do="s-rep">檢舉</button>`}</div>${op?`<ol>${l.map(r=>songLine(r,'','')).join('')}</ol>`:''}</li>`}).join('')}</ul>`;
+ mark();covers();
+}
+const needMe=()=>{if(me)return false;if(!FB||!embed)toast('請到正式網站登入');else account();return true};
+async function shareDo(b){
+ const d=sh.l.find(x=>x.id===b.closest('[data-s]').dataset.s),k=b.dataset.do,l=sid(d),f=fb.f,ref=f.doc(fb.db,'shared',d.id);
+ if(k==='s-play')return start(playable(l));if(k==='s-rnd')return start(shuffle(playable(l)));
+ if(k==='s-open'){sh.open=sh.open===d.id?'':d.id;return shareDraw()}
+ if(k==='s-save'){let n=d.name.slice(0,36),i=2;while(n in lists)n=`${d.name.slice(0,36)} ${i++}`;lists[n]=l.map(r=>r.id);saved();libDraw();return toast(`已存到我的歌單「${n}」`)}
+ if(k==='s-link'){try{await navigator.clipboard.writeText(`${location.origin}${location.pathname}#list=${d.id}`);toast('已複製歌單連結')}catch{toast('無法複製，請確認瀏覽器權限')}return}
+ if(needMe())return;
+ try{
+  if(k==='s-like'){const on=!d.like.includes(me.uid);await f.updateDoc(ref,{like:on?f.arrayUnion(me.uid):f.arrayRemove(me.uid),ln:f.increment(on?1:-1)});d.like=on?[...d.like,me.uid]:d.like.filter(x=>x!==me.uid);d.ln=d.like.length;shareDraw()}
+  if(k==='s-rep'||k==='s-del'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent=k==='s-del'?'確定刪除？':'確定檢舉？';setTimeout(()=>{if(b.isConnected)shareDraw()},3500);return}
+   if(k==='s-del'){await f.deleteDoc(ref);sh.l=sh.l.filter(x=>x!==d);toast('已刪除分享')}
+   else if((d.rep||[]).includes(me.uid))toast('你已經檢舉過這份歌單');
+   else{await f.updateDoc(ref,{rep:f.arrayUnion(me.uid)});d.rep=[...d.rep||[],me.uid];sh.l=sh.l.filter(x=>x!==d);toast('已檢舉，謝謝你的回報')}shareDraw()}
+ }catch(e){console.warn(e);toast(why(e))}
+}
+function openShare(pre){
+ if(needMe())return;const o=Object.keys(lists);if(!o.length&&!Q.ids.length)return toast('先排好播放列表或存一份歌單，才能分享');
+ $('up-l').innerHTML=(Q.ids.length?`<option value="">目前的播放列表（${num(Q.ids.length)} 首）</option>`:'')+o.map(n=>`<option value="${esc('='+n)}">${esc(n)}（${num(lists[n].length)} 首）</option>`).join('');
+ if(pre)$('up-l').value='='+pre;const sync=()=>{$('up-n').value=$('up-l').value.slice(1)};$('up-l').onchange=sync;sync();$('up-b').value=load('nick','');$('up-e').textContent='';$('up').showModal();
+}
+async function upload(e){
+ e.preventDefault();const v=$('up-l').value,src=v?lists[v.slice(1)]:Q.ids,ids=src.filter(i=>byId.has(i)).slice(0,300),name=$('up-n').value.trim(),by=$('up-b').value.trim(),err=t=>$('up-e').textContent=t;
+ if(!name||!by)return err('請填寫歌單名稱和暱稱');if(!ids.length)return err('這份歌單沒有歌曲');if(/@|https?:|www\.|\d{8,}/i.test(name+' '+by))return err('名稱和暱稱請不要放 Email、電話或網址');
+ const{f,db}=fb,go=$('up-go');go.disabled=true;
+ try{
+  const mine=(await f.getDocs(f.query(f.collection(db,'shared'),f.where('uid','==',me.uid),f.limit(20)))).docs,same=mine.find(d=>d.data().name===name);let id=same?.id;
+  if(!id){const used=new Set(mine.map(d=>d.id)),n=[...Array(20).keys()].find(i=>!used.has(`${me.uid}_${i}`));if(n===undefined)return err('每人最多分享 20 份，請先刪除一份');id=`${me.uid}_${n}`}
+  const xs=[...new Set(ids.map(i=>byId.get(i).x))],k=[...new Set([name,by,...xs.slice(0,40).flatMap(x=>[x.zh,x.a])].flatMap(t=>grams(t||'')))].slice(0,200),base={uid:me.uid,name,by,ids,k,at:f.serverTimestamp()};
+  same?await f.updateDoc(f.doc(db,'shared',id),base):await f.setDoc(f.doc(db,'shared',id),{...base,like:[],ln:0,rep:[]});
+  keep('nick',by);$('up').close();toast(same?'已更新分享的歌單':'分享成功');sh.sort='at';sh.q=$('sh-q').value='';page('share');
+ }catch(x){console.warn(x);err(why(x))}finally{go.disabled=false}
+}
+
+/* ---------- 分頁 ---------- */
+let pg='songs';
+function page(p){pg=p;document.querySelector('.layout').hidden=p!=='songs';$('rank').hidden=p!=='rank';$('share').hidden=p!=='share';for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.p===p);if(p==='rank')rankDraw();if(p==='share')shareLoad();if(p==='songs')covers()}
+function pageBind(){
+ const seg=(id,o)=>$(id).innerHTML=Object.entries(o).map(([k,t])=>`<button data-v="${k}">${t}</button>`).join('');
+ seg('rk-k',{play:'聽歌熱榜',find:'搜尋熱榜'});seg('rk-p',PER);seg('sh-s',{at:'最新',ln:'最多人喜歡',me:'我分享的'});
+ $('tabs').onclick=e=>{const p=e.target.dataset.p;if(p){page(p);scrollTo(0,0)}};
+ for(const[id,k]of[['rk-k','kind'],['rk-p','per']])$(id).onclick=e=>{const v=e.target.dataset.v;if(v){rk[k]=v;rankDraw()}};
+ $('rk-play').onclick=()=>start(playable(rkRows()));$('rk-rnd').onclick=()=>start(shuffle(playable(rkRows())));
+ const one=(e,l)=>{const b=e.target.closest('[data-do]'),r=byId.get(b?.closest('li[data-id]')?.dataset.id);if(!b||!r)return;b.dataset.do==='play'?playIn(l,r):b.dataset.do==='add'&&enqueue([r.id])};
+ $('rk-l').onclick=e=>{const b=e.target.closest('[data-do=find]');if(b){S.q=$('q').value=b.dataset.v;page('songs');render();scrollTo(0,0);return}one(e,rkRows())};
+ $('sh-l').onclick=e=>{const b=e.target.closest('[data-do]');if(!b)return;b.dataset.do.startsWith('s-')?shareDo(b):one(e,sid(sh.l.find(d=>d.id===b.closest('[data-s]').dataset.s)))};
+ $('sh-s').onclick=e=>{const v=e.target.dataset.v;if(v){sh.sort=v;shareLoad()}};let t;$('sh-q').oninput=()=>{clearTimeout(t);t=setTimeout(()=>{sh.q=$('sh-q').value.trim();if(sh.sort==='me')sh.sort='at';shareLoad()},500)};
+ $('sh-up').onclick=()=>openShare();$('up-f').onsubmit=upload;$('up-x').onclick=()=>$('up').close();
+}
 
 /* ---------- 操作 ---------- */
 let timer;const later=f=>{clearTimeout(timer);timer=setTimeout(f,180)};
@@ -430,12 +564,12 @@ function bind(){
  $('sel').onclick=()=>{picking=!picking;if(!picking)picked.clear();pickBar();draw()};$('pick').onclick=e=>{const d=e.target.dataset.p;if(d)pickDo(d)};
  $('rnd-r').innerHTML=Object.entries(RANGE).map(([k,[t]])=>`<label><input type="radio" name="range" value="${k}"><span>${t}</span> <small></small></label>`).join('');
  $('rand').onclick=()=>openRnd(picked.size?'pick':'view');$('rnd-f').oninput=rndDraw;$('rnd-go').onclick=()=>rndDo(false);$('rnd-add').onclick=()=>rndDo(true);$('rnd-x').onclick=()=>$('rnd').close();$('rnd-f').onsubmit=e=>{e.preventDefault();if(!$('rnd-go').disabled)rndDo(false)};
- $('login').onclick=account;$('acc-go').onclick=signIn;$('acc-x').onclick=()=>$('acc').close();$('acc-so').onclick=async()=>{$('acc').close();await fb.out();toast('已登出')};$('acc-del').onclick=async e=>{const b=e.target;if(!b.dataset.ok){b.dataset.ok=1;b.textContent='確定刪除？再按一次';return}$('acc').close();delete b.dataset.ok;b.textContent='刪除雲端資料';try{await fb.erase();toast('雲端資料已刪除')}catch(x){console.error(x);toast('刪除失敗，請稍後再試')}};
+ $('login').onclick=account;$('acc-go').onclick=signIn;$('acc-x').onclick=()=>$('acc').close();$('acc-so').onclick=async()=>{$('acc').close();await fb.out();toast('已登出')};$('acc-del').onclick=async e=>{const b=e.target;if(!b.dataset.ok){b.dataset.ok=1;b.textContent='確定刪除？再按一次';return}$('acc').close();delete b.dataset.ok;b.textContent='刪除雲端資料';try{await fb.erase();toast('雲端資料已刪除')}catch(x){console.error(x);toast('有部分資料沒刪掉，請重新登入再試一次')}};
  new ResizeObserver(()=>document.documentElement.style.setProperty('--ph',($('player').hidden?0:$('player').offsetHeight+24)+'px')).observe($('player'));
  $('note').hidden=embed;
- $('q').oninput=()=>{S.q=$('q').value.trim();later(()=>render())};
+ $('q').oninput=()=>{S.q=$('q').value.trim();if(pg!=='songs')page('songs');later(()=>{render();countFind()})};
  $('names').innerHTML=Object.entries(NAMES).map(([k,t])=>`<option value="${k}">${t}</option>`).join('');$('names').value=nameMode;
- $('names').onchange=()=>{nameMode=$('names').value;try{localStorage.setItem('nameMode',nameMode)}catch{}cloud?.push();libDraw();S.sort==='anime'?render(true):draw()};
+ $('names').onchange=()=>{nameMode=$('names').value;try{localStorage.setItem('nameMode',nameMode)}catch{}cloud?.push();libDraw();if(pg==='rank')rankDraw();if(pg==='share')shareDraw();S.sort==='anime'?render(true):draw()};
  $('sort').onchange=()=>{S.sort=$('sort').value;render()};
  $('more').onclick=()=>{shown+=STEP;draw()};
  $('filters').addEventListener('change',e=>{const i=e.target;if(i.type!=='checkbox')return;if(i.id==='all')S.all=i.checked;else if(i.dataset.dec)setDec(i.dataset.dec,i.checked);else S[i.dataset.k][i.checked?'add':'delete'](i.value);render();const m=document.querySelector('main');if(innerWidth>=1000&&m.getBoundingClientRect().top<-40)m.scrollIntoView()});
@@ -453,7 +587,7 @@ function bind(){
 (async()=>{
  try{const el=$('data');D=el?JSON.parse(el.textContent):await(await fetch('data.json')).json()}
  catch(e){console.error(e);$('status').textContent='歌曲資料讀取失敗，請重新整理頁面。';return}
- prepare();Q.ids=Q.ids.filter(i=>byId.get(i)?.v);if(Q.pos>=Q.ids.length)Q.pos=-1;panel();bind();restore();render();libDraw();initCloud();
+ prepare();Q.ids=Q.ids.filter(i=>byId.get(i)?.v);if(Q.pos>=Q.ids.length)Q.pos=-1;panel();bind();restore();render();libDraw();cloudReady=initCloud();pageBind();const sl=web&&new URLSearchParams(HASH0.slice(1)).get('list');if(sl){sh.link=sl;page('share')}else page('songs');
  const a=D.anime.length;$('status').textContent=`收錄 ${num(rows.length)} 首、${num(a)} 部動畫，更新於 ${new Date(D.date).toLocaleDateString('zh-TW',{dateStyle:'long'})}`;
 })();
 }

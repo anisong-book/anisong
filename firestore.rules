@@ -1,13 +1,71 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // 每個人只能讀寫自己的資料，其他一律拒絕
+
+    // 個人資料：每個人只能讀寫自己的
     match /users/{uid} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['v', 'favs', 'hist', 'lists', 'names', 'view', 'at'])
         && request.resource.data.hist.size() <= 500
         && request.resource.data.favs.size() <= 20000;
+    }
+
+    // 熱榜：任何人都能看；每次只能把一個項目加 1，而且只能寫今天和這個月（台灣時間）
+    match /stats/{id} {
+      function today() {
+        return request.time + duration.value(8, 'h');
+      }
+      function isNow(p) {
+        return int(p[2]) == today().year() && int(p[3]) == today().month()
+          && ((p[1] == 'm' && p.size() == 4) || (p[1] == 'd' && p.size() == 5 && int(p[4]) == today().day()));
+      }
+      function plusOne(before) {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['c', 'last'])
+          && d.last is string && d.last.size() > 1 && d.last.size() <= 120
+          && d.c.diff(before).affectedKeys().hasOnly([d.last])
+          && d.c[d.last] == before.get(d.last, 0) + 1;
+      }
+      allow get: if true;
+      allow create: if id.matches('^(play|find)-[dm]-[0-9-]+$') && isNow(id.split('-')) && plusOne({});
+      allow update: if id.matches('^(play|find)-[dm]-[0-9-]+$') && isNow(id.split('-')) && plusOne(resource.data.c);
+    }
+
+    // 網友歌單：任何人都能看；登入後才能分享、按喜歡、檢舉；只能改和刪自己的
+    match /shared/{id} {
+      function content(d) {
+        return d.keys().hasOnly(['uid', 'name', 'by', 'ids', 'k', 'at', 'like', 'ln', 'rep'])
+          && d.uid == request.auth.uid && d.at == request.time
+          && d.name is string && d.name.size() > 0 && d.name.size() <= 40
+          && d.by is string && d.by.size() > 0 && d.by.size() <= 20
+          && d.ids is list && d.ids.size() > 0 && d.ids.size() <= 300
+          && d.k is list && d.k.size() <= 200;
+      }
+      function changed() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+      // 名單裡只有自己被加入或移除
+      function onlyMe(a, b) {
+        return a.size() == a.toSet().size()
+          && a.toSet().difference(b.toSet()).union(b.toSet().difference(a.toSet())).hasOnly([request.auth.uid]);
+      }
+      allow get: if true;
+      allow list: if request.query.limit <= 60;
+      allow create: if request.auth != null
+        && id.matches('^' + request.auth.uid + '_1?[0-9]$')
+        && content(request.resource.data)
+        && request.resource.data.like == [] && request.resource.data.ln == 0 && request.resource.data.rep == [];
+      allow update: if request.auth != null && (
+        (resource.data.uid == request.auth.uid && content(request.resource.data)
+          && !changed().hasAny(['like', 'ln', 'rep']))
+        || (changed().hasOnly(['like', 'ln'])
+          && onlyMe(request.resource.data.like, resource.data.like)
+          && request.resource.data.ln == request.resource.data.like.size())
+        || (changed().hasOnly(['rep'])
+          && onlyMe(request.resource.data.rep, resource.data.rep)
+          && request.resource.data.rep.size() == resource.data.rep.size() + 1));
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }
   }
 }
