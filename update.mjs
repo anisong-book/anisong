@@ -86,13 +86,15 @@ async function getChinese(pages) {
   for (const p in link) zh[p] = tw[link[p]];
   // 日文維基把原作和動畫寫在同一頁時，找找看中文維基有沒有獨立的動畫條目
   const Q = [], anime = {}, movie = {}; for (const p in link) if (!/アニメ/.test(p) && !/[動动][畫画]/.test(link[p])) for (const x of [' (動畫)', ' (電視動畫)', '動畫版', ' (動畫電影)']) Q.push([link[p].replace(/ \([^()]*\)$/, '') + x, p, x]);
-  for (let i = 0; i < Q.length; i += 50) {
-    const c = Q.slice(i, i + 50), j = await ask('https://zh.wikipedia.org/w/api.php?' + new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', maxlag: '5', prop: 'langlinks', lllang: 'ja', lllimit: '500', redirects: '1', converttitles: '1', titles: c.map(x => x[0]).join('|') })), to = {}, by = {};
+  // 中文字在網址裡很長，依長度分批，避免超過維基的網址上限
+  const packs = []; let len = 1e9; for (const x of Q) { const n = encodeURIComponent(x[0]).length + 3; if (len + n > 5000 || packs.at(-1).length >= 50) { packs.push([]); len = 0; } packs.at(-1).push(x); len += n; }
+  for (const c of packs) try {
+    const j = await ask('https://zh.wikipedia.org/w/api.php?' + new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', maxlag: '5', prop: 'langlinks', lllang: 'ja', lllimit: '500', redirects: '1', converttitles: '1', titles: c.map(x => x[0]).join('|') }), { tries: 2 }), to = {}, by = {};
     for (const r of [...(j.query?.normalized || []), ...(j.query?.converted || []), ...(j.query?.redirects || [])]) to[r.from] = r.to;
     for (const p of j.query?.pages || []) if (!p.missing) by[p.title] = p;
     for (const [t, p, x] of c) { let y = t; for (let k = 0; k < 4 && to[y]; k++) y = to[y]; const g = by[y]; if (!g || y === link[p] || g.title === link[p]) continue; const o = x === ' (動畫電影)' ? movie : anime; o[p] ||= [g.title, g.langlinks?.[0]?.title || '']; }
-    await wait(300);
-  }
+    await wait(200);
+  } catch (e) { console.log('略過一批動畫條目查詢', e.message); }
   log('獨立的中文動畫條目', Object.keys(anime).length + Object.keys(movie).length);
   return { zh, link, anime, movie };
 }
