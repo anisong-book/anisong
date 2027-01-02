@@ -212,7 +212,7 @@ export function build({ names = { title: {}, sub: {} }, themes, wd, wiki, video 
     if (pages.some(p => p.cats.some(c => /^(アダルトアニメ|成人向けアニメ)/.test(c)))) { bad.push(x); continue; }
     const txt = pages.slice(0, 2).flatMap(p => [...p.cats.filter(c => /アニメ|漫画$/.test(c) && !/レーベル|文庫|コミックス/.test(c)), ...p.info.map(i => plain(i[3]))]).join('|');
     const pz = byDict(jp) || zhName(jp, t, wiki.zh || {}, subs); let zh = pz ? toTW(pz) : w.zh && !/[\u3040-\u30ff]/.test(w.zh) && CJK.test(w.zh) ? toTW(w.zh).replace(/\s*第一季$/, '') : ''; if (norm(zh) === norm(jp)) zh = '';
-    Object.assign(x, { i: animes.length, jp: jp || a.a, zh, src: sourceOf(wd.base[a.mal] || [], pages), g: GENRES.flatMap(([, re], i) => re.test(txt) ? [i] : []), pg: t[0] || '' });
+    Object.assign(x, { i: animes.length, jp: jp || a.a, zh, src: sourceOf(wd.base[a.mal] || [], pages), g: GENRES.flatMap(([, re], i) => re.test(txt) ? [i] : []), pg: t[0] || '', zp: t.map(k => (wiki.zhPage || wiki.zh || {})[k]).find(Boolean) || '' });
     for (const k of t) byPage.has(k) ? byPage.get(k).push(x) : byPage.set(k, [x]);
     animes.push(x);
   }
@@ -297,7 +297,7 @@ export function build({ names = { title: {}, sub: {} }, themes, wd, wiki, video 
   const SE = { WINTER: 0, SPRING: 1, SUMMER: 2, FALL: 3 }, MF = ['TV', 'TV_SHORT', 'MOVIE', 'OVA', 'ONA', 'SPECIAL'];
   return {
     date, genres: GENRES.map(g => g[0]), people,
-    anime: animes.map(x => [x.jp, x.a.a === x.jp ? '' : x.a.a, x.zh, uniq([x.a.e, ...x.a.sy].filter(s => s.length < 60)).join('|'), x.y, SE[x.a.se] ?? -1, MF.indexOf(x.a.mf), x.src, x.g, x.a.sr.join('|'), x.a.al, x.pg]),
+    anime: animes.map(x => [x.jp, x.a.a === x.jp ? '' : x.a.a, x.zh, uniq([x.a.e, ...x.a.sy].filter(s => s.length < 60)).join('|'), x.y, SE[x.a.se] ?? -1, MF.indexOf(x.a.mf), x.src, x.g, x.a.sr.join('|'), x.a.al, x.pg, x.zp]),
     songs, candidates: [...new Set([...cand.values()].flat().map(c => c.id))], stats: { wikiN, named, video: videoN }
   };
 }

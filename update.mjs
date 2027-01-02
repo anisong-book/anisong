@@ -83,7 +83,7 @@ async function getChinese(pages) {
     await wait(400);
   }
   for (const p in link) zh[p] = tw[link[p]];
-  return zh;
+  return { zh, link };
 }
 /* YouTube oEmbed：影片標題與頻道，用來判斷版本和能不能嵌入。每天只查新的影片，舊的約每月重查一次 */
 async function getVideoMeta(ids, old) {
@@ -148,7 +148,7 @@ const themes = await getThemes(); addExtra(themes, { yt }, JSON.parse(fs.readFil
 const block = [...first, ...await getBlocked(themes, new Set([...first, ...prev.anime.map(a => a[10])]))]; log('排除', block.length);
 const { lab, base, titles } = await getWikidata(); log('Wikidata', Object.keys(lab).length);
 const wiki = await getWiki(themes, lab); log('維基頁面', Object.keys(wiki.pages).length);
-wiki.zh = await getChinese(wiki.pages); log('中文名', Object.keys(wiki.zh).length);
+({ zh: wiki.zh, link: wiki.zhPage } = await getChinese(wiki.pages)); log('中文名', Object.keys(wiki.zh).length);
 const video = await getVideos(wiki); log('影片條目', Object.keys(video.mv).length);
 const ost = await getOst(); log('OST', Object.values(ost).flat().length);
 const names = JSON.parse(fs.readFileSync('zh-names.json'));
