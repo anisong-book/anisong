@@ -14,7 +14,7 @@ concurrency:
 jobs:
   site:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     environment:
       name: github-pages
       url: ${{ steps.first.outputs.page_url || steps.again.outputs.page_url }}
@@ -29,19 +29,21 @@ jobs:
         env:
           BASE: ${{ steps.pages.outputs.base_url }}
         run: |
-          for f in data video-meta; do curl -fsSL "$BASE/$f.json" -o "live-$f.json" || true; done
+          for f in data video-meta yt-state; do curl -fsSL "$BASE/$f.json" -o "live-$f.json" || true; done
           node -e "
           const fs=require('fs'),J=f=>{try{return JSON.parse(fs.readFileSync(f))}catch{return null}};
           const a=J('live-data.json'),b=J('data.json');
-          if(a?.songs?.length&&(!b||a.date>b.date)){fs.copyFileSync('live-data.json','data.json');if(J('live-video-meta.json'))fs.copyFileSync('live-video-meta.json','video-meta.json')}"
+          if(a?.songs?.length&&(!b||a.date>b.date)){fs.copyFileSync('live-data.json','data.json');if(J('live-video-meta.json'))fs.copyFileSync('live-video-meta.json','video-meta.json')}
+          if(J('live-yt-state.json'))fs.copyFileSync('live-yt-state.json','yt-state.json')"
       - name: 整理最新資料（失敗時保留原本的網站）
         if: github.event_name != 'push'
         env:
+          YT_API_KEY: ${{ secrets.YT_API_KEY }}
           SITE_CONTACT: https://github.com/${{ github.repository }}
         run: |
           npm install --no-audit --no-fund
           node update.mjs
-      - run: mkdir public && cp index.html bili-videos.json firebase-config.js data.json video-meta.json public/
+      - run: mkdir public && cp index.html bili-videos.json firebase-config.js data.json video-meta.json public/ && (cp yt-state.json public/ || true)
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public

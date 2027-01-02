@@ -100,7 +100,7 @@ export function looseTitles(ex) {
 /* ---------- YouTube 影片 ---------- */
 export const videosIn = t => [...t.matchAll(/\{\{\s*YouTube(?: ?\|| *動画\|)\s*(?:id\s*=|1\s*=)?\s*([\w-]{11})\s*(?:\|([^{}]{0,200}))?\}\}/gi)].map(m => [m[1], (m[2] || '').slice(0, 120)]).slice(0, 12);
 const ytId = u => u.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/)?.[1] || '';
-const NOT = /teaser|trailer|ティザー|トレーラー|トレーラ$|予告|クロスフェード|XFD|\bspot\b|メイキング|making|コメント|インタビュー|踊ってみた|弾いてみた|dance practice|instrumental|インスト|カラオケ|off ?vocal|medley|メドレー|記念PV|番宣|発売CM|スピンオフ|カバー|cover|\d{1,2} ?秒/i;
+export const NOT = /teaser|trailer|ティザー|トレーラー|トレーラ$|予告|クロスフェード|XFD|\bspot\b|メイキング|making|コメント|インタビュー|踊ってみた|弾いてみた|dance practice|instrumental|インスト|カラオケ|off ?vocal|medley|メドレー|記念PV|番宣|発売CM|スピンオフ|カバー|cover|\d{1,2} ?秒/i;
 // f 完整版、m 官方 MV、t TV 版或短版、l 現場版、u 看不出來、n 不是這首歌的影片
 export function videoClass(title, author = '') {
   const t = title.normalize('NFKC');
@@ -293,7 +293,7 @@ export function build({ names = { title: {}, sub: {} }, themes, wd, wiki, video 
   const nmOf = l => new Set(l.flatMap(i => people[i].map(norm)).filter(Boolean));
   const cand = new Map(), add = (s, id, label, sure) => { const l = cand.get(s) || cand.set(s, []).get(s); if (id && !l.some(c => c.id === id)) l.push({ id, label, sure }); };
   const watch = (s, w) => { if (!w.lk) return; let p = w.lk; for (let i = 0; i < 3 && video.redir[p]; i++) p = video.redir[p]; const k = norm(w.t); for (const [id, l] of video.mv[p] || []) if (!NOT.test(l) && norm(plain(l)).includes(k)) add(s, id, l); };
-  for (const s of songs) for (const u of video.yt[s[0].slice(1)] || []) add(s, ytId(u), '', true);
+  for (const s of songs) { for (const u of video.yt[s[0].slice(1)] || []) add(s, ytId(u), '', true); for (const id of video.extra?.[s[0]] || []) add(s, id, '', true); }
   const fill = (s, w) => { watch(s, w); if (!s[6] && CJK.test(w.t) && !CJK.test(s[5]) && !sure.has(s)) { s[6] = s[5]; s[5] = w.t; named++; } if (!s[7].length) s[7] = PP(w.p); if (!s[9].length) s[9] = PP(w.c); if (!s[10].length) s[10] = PP(w.l); if (!s[11].length) s[11] = PP(w.m); };
   for (const [pg, l] of byPage) {
     const W = parseSongs(wiki.pages[pg].ex);
@@ -388,7 +388,7 @@ export function build({ names = { title: {}, sub: {} }, themes, wd, wiki, video 
     const ok = l.flatMap(c => {
       const m = M[c.id]; if (typeof m === 'number') return [];
       if (m && !c.sure && !ts.some(t => norm(m[0]).includes(t))) return [];
-      const k = m ? videoClass(m[0], m[1]) : videoClass(c.label); return k === 'n' ? [] : [[RANK.indexOf(k), c.id, k]];
+      let k = m ? videoClass(m[0], m[1]) : videoClass(c.label); if (m?.[2]) { if (k === 'u') k = m[2] >= 150 ? 'f' : m[2] <= 115 ? 't' : 'u'; else if (/[fm]/.test(k) && m[2] <= 115) k = 't'; } return k === 'n' ? [] : [[RANK.indexOf(k), c.id, k]];
     }).sort((a, b) => a[0] - b[0])[0];
     if (ok) { s[14] = ok[1]; s[15] = ok[2]; videoN++; }
   }

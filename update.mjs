@@ -1,4 +1,5 @@
 // 每天自動執行：抓取最新資料，產生 data.json。任何一步失敗就停止，網站會保留前一天的版本。
+import { fromYouTube } from './youtube.mjs';
 import { makeReader } from './readings.mjs';
 import fs from 'node:fs';
 import * as OpenCC from 'opencc-js';
@@ -168,7 +169,16 @@ const names = JSON.parse(fs.readFileSync('zh-names.json'));
 const reader = await makeReader(), titleFix = JSON.parse(fs.readFileSync('title-fixes.json'));
 const make = () => build({ reader, titleFix, names, themes, wd: { lab, base, titles, block, ost }, wiki, video, toTW: OpenCC.Converter({ from: 'cn', to: 'twp' }), date: new Date().toISOString() });
 const old = fs.existsSync('video-meta.json') ? JSON.parse(fs.readFileSync('video-meta.json')) : {};
-video.meta = await getVideoMeta(make().candidates, old); log('影片', Object.keys(video.meta).length);
+const draft = make(); let yt2 = { extra: {}, meta: {}, on: false };
+// Wikidata 上登記的官方 YouTube 頻道（P2397），只查本站出現的歌手
+const artistChannels = async () => {
+  const used = new Set(draft.songs.flatMap(s => s[2] < 3 ? s[7] : [])), names = [...used].map(i => draft.people[i][0].replace(/["\\\n]/g, '')).filter(n => n.length > 1), out = new Set();
+  for (let i = 0; i < names.length; i += 150) { const j = await ask('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(`SELECT DISTINCT ?c WHERE{VALUES ?n{${names.slice(i, i + 150).map(n => `"${n}"@ja`).join(' ')}} ?i rdfs:label ?n; wdt:P2397 ?c.}`), { pause: 15000, tries: 3 }); for (const b of j.results.bindings) out.add(b.c.value); await wait(1000); }
+  return out;
+};
+try { yt2 = await fromYouTube(draft, draft.candidates, artistChannels); } catch (e) { console.log('YouTube 補影片失敗，沿用原本的影片', e.message); }
+video.extra = yt2.extra; for (const k in yt2.meta) old[k] = yt2.meta[k];
+video.meta = yt2.on ? { ...await getVideoMeta(make().candidates.filter(id => !(id in yt2.meta)), old), ...yt2.meta } : await getVideoMeta(make().candidates, old); log('影片', Object.keys(video.meta).length);
 const data = make(); log('羅馬字改回日文歌名', data.fixes.length); log('由維基表格新增', data.added); log('人名補日文', data.renamed); for (const k of ['added', 'renamed', 'near2']) delete data[k]; delete data.candidates; delete data.fixes; log('可播放', data.stats.video);
 const count = d => d.songs.reduce((c, s) => (c[s[2]]++, c), [0, 0, 0, 0]), a = count(prev), b = count(data);
 log('OP／ED／劇中歌／OST', b.join('／') + '（上次 ' + a.join('／') + '）');
