@@ -20,6 +20,8 @@
 | `data.json` | 歌曲資料，由程式產生 |
 | `video-meta.json` | YouTube 影片標題，用來判斷完整版或短版 |
 | `update.mjs`、`extract.mjs`、`build.mjs` | 抓取與整理資料 |
+| `firebase-config.js` | Google 登入的設定，填好後登入按鈕才會出現 |
+| `firestore.rules` | 雲端資料的安全規則，貼到 Firebase 使用 |
 | `zh-names.json` | 中文作品名與副標題對照表，可以自己增改 |
 | `blocklist.json` | 排除的成人作品與非日本作品（AniList 編號） |
 
@@ -30,4 +32,5 @@
 - 改編來源、中文譯名：Wikidata，CC0。
 - 原聲帶：MusicBrainz，核心資料 CC0；標籤資料為 CC BY-NC-SA。
 - 可直接播放的影片：YouTube 官方嵌入播放器，影片編號來自 AnimeThemes 與日文維基百科。
-- AniList 只用來檢查新作品是否為成人或非日本作品，不儲存其他資料，因為它的條款禁止大量收集。
+- 作品封面：訪客瀏覽時由瀏覽器向 AniList 查詢畫面上的作品，網站不儲存圖片。
+- 每日更新程式只用 AniList 檢查新作品是否為成人或非日本作品，不儲存其他資料，因為它的條款禁止大量收集。
