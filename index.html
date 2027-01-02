@@ -396,6 +396,7 @@ addEventListener('blur',()=>setTimeout(()=>{if(bl&&!bl.hand&&document.activeElem
 function stop(){dropB();alt='';clearInterval(lenT);try{yt?.destroy()}catch{}yt=null;ytOK=false;$('screen').textContent='';now=null;mark()}
 function mark(){for(const e of document.querySelectorAll('.playing'))e.classList.remove('playing');if(now)for(const e of document.querySelectorAll(`[data-id="${CSS.escape(now.id)}"]`))e.classList.add('playing')}
 function failed(){
+ if(now?.b0&&!now.b&&!bl&&VM==='a'){now.sel=bSlot(now);pickV(now);if(now.b){alt='b';toast('YouTube 不能播，改用 Bilibili');return show(now)}}
  if(now?.b&&kind(now)==='y'){alt='b';toast('YouTube 不能播，改用 Bilibili');return show(now)}
  clearInterval(lenT);fails++;const more=Q.pos<Q.ids.length-1&&fails<5;
  $('p-v').textContent='這支影片無法在這裡播放，'+(more?'自動換下一首…':'請用下面的連結搜尋。');const at=now;if(more)setTimeout(()=>{if(now===at)next()},1800);
@@ -405,7 +406,7 @@ function show(r){
  $('p-un').innerHTML=r.un&&k==='y'?UN({...r,b:''}):'';if(k==='b')return bili(r);if(bl){dropB();$('screen').textContent=''}
  const len=s=>`${s/60|0}:${String(Math.round(s%60)).padStart(2,'0')}`,full=`<a href="${find('yt',[r.s,who(r),'full'].filter(Boolean).join(' '))}" target="_blank" rel="noopener">找完整版</a>`;
  // 依實際長度說明版本
- const ver=s=>{const short=r.sl==='t'||(s?s<=160:r.vc==='t');$('p-v').innerHTML=(short&&r.vc!=='f'?'TV 版／短版':r.vc==='u'&&s?'完整長度':VER[r.vc])+(s?`，長度 ${len(s)}`:'')+(short&&r.vc!=='f'&&!r.F?'　'+full:'')};ver(0);
+ const ver=s=>{const short=r.sl==='t'||(s?s<=160:r.vc==='t');$('p-v').innerHTML=(short&&r.vc!=='f'?'TV 版／短版':r.vc==='u'&&s?'完整長度':VER[r.vc])+(s?`，長度 ${len(s)}`:'')+(short&&r.vc!=='f'&&!hasS(r,'f')?'　'+full:'')};ver(0);
  const watch=()=>{clearInterval(lenT);let n=0;lenT=setInterval(()=>{const d=yt?.getVideoData?.()?.video_id,s=!d||d===r.v?yt?.getDuration?.():0;if(s>0)ver(s);if(s>0||++n>60)clearInterval(lenT)},250)};
  mark();
  if(yt&&ytOK){yt.loadVideoById(r.v);watch();return}
