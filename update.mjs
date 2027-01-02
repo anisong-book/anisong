@@ -3,7 +3,7 @@ import { fromYouTube } from './youtube.mjs';
 import { makeReader } from './readings.mjs';
 import fs from 'node:fs';
 import * as OpenCC from 'opencc-js';
-import { build, stripSeason, linkTargets, videosIn, addExtra } from './build.mjs';
+import { norm, build, stripSeason, linkTargets, videosIn, addExtra } from './build.mjs';
 import { extract } from './extract.mjs';
 const UA = `AnisongBook/1.0 (${process.env.SITE_CONTACT || 'https://github.com'})`;
 const SPEED = +(process.env.SPEED ?? 1);           // 測試用，正式執行請維持 1
@@ -43,7 +43,7 @@ async function getWikidata() {
   const q = async s => (await ask('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(s), { pause: 15000 })).results.bindings;
   const v = x => x?.value || '', art = x => decodeURIComponent(v(x.art).split('/wiki/')[1]).replace(/_/g, ' '), lab = {}, base = {}, opt = ['ja', 'zh-tw', 'zh-hant', 'zh'].map((l, i) => `OPTIONAL{?i rdfs:label ?l${i} FILTER(lang(?l${i})="${l}")}`).join(' ');
   const at = k => lab[k] ??= { ja: '', zh: '', p: [] };
-  for (const x of await q(`SELECT ?mal ?l0 ?l1 ?l2 ?l3 ?art WHERE{?i wdt:P4086 ?mal. ${opt} OPTIONAL{?art schema:about ?i; schema:isPartOf <https://ja.wikipedia.org/>}}`)) { const o = at(v(x.mal)); o.ja ||= v(x.l0); o.zh ||= v(x.l1) || v(x.l2) || v(x.l3); if (x.art) o.p.push(art(x)); }
+  for (const x of await q(`SELECT ?mal ?l0 ?l1 ?l2 ?l3 ?art WHERE{?i wdt:P4086 ?mal. ${opt} OPTIONAL{?art schema:about ?i; schema:isPartOf <https://ja.wikipedia.org/>}}`)) { const o = at(v(x.mal)); o.ja ||= v(x.l0); o.zh ||= v(x.l1) || v(x.l2) || v(x.l3); if (x.art) { o.p.push(art(x)); o.own ||= art(x); } }
   for (const x of await q('SELECT DISTINCT ?mal ?art WHERE{?i wdt:P4086 ?mal. {?i wdt:P144 ?b}UNION{?i wdt:P179 ?b}UNION{?i wdt:P8345 ?b} ?art schema:about ?b; schema:isPartOf <https://ja.wikipedia.org/>}')) at(v(x.mal)).p.push(art(x));
   for (const x of await q('SELECT ?mal ?t WHERE{?i wdt:P4086 ?mal; wdt:P144 ?b. ?b wdt:P31 ?t}')) (base[v(x.mal)] ??= []).push(v(x.t).split('/').pop());
   const titles = {};
@@ -56,7 +56,7 @@ async function getWikidata() {
 /* 日文維基百科：挿入歌、作品類型 */
 async function getWiki(themes, lab) {
   const want = new Set();
-  for (const [, l] of themes) for (const a of l) { const w = lab[a.mal]; if (w?.p.length) w.p.forEach(p => want.add(p)); else { const n = a.n || w?.ja; if (n) { const s = stripSeason(n); if (s && !/[|#<>\[\]{}]/.test(s)) want.add(s); } } }
+  for (const [, l] of themes) for (const a of l) { const w = lab[a.mal], nm = a.n || w?.ja || ''; w?.p.forEach(p => want.add(p)); if (!w?.p.length || !w.p.some(p => { const a = norm(p.replace(/ \(.*\)$/, '')), b = norm(stripSeason(nm)); return a && b && (a.includes(b) || b.includes(a)); })) { const n = a.n || w?.ja; if (n) { const s = stripSeason(n); if (s && !/[|#<>\[\]{}]/.test(s)) want.add(s); } } }
   const T = [...want], pages = {}, redir = {};
   for (let i = 0; i < T.length; i += 25) {
     let cont = {};

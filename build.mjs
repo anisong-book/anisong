@@ -237,7 +237,10 @@ export function build({ names = { title: {}, sub: {} }, themes, wd, wiki, video 
     // 用作品名直接找條目時，優先找「(アニメ)」「(漫画)」，並排除同名但無關的條目
     const isWork = k => k && wiki.pages[k].cats.some(c => /アニメ|漫画|ライトノベル|コンピュータゲーム|ゲームソフト|小説/.test(c)) ? k : '';
     const byName = jp ? uniq([jp, stripSeason(jp)]).flatMap(n => [n + ' (アニメ)', n, n + ' (漫画)']).map(go).map(isWork) : [];
-    const t = uniq([...w.p.map(go), ...byName]);
+    // 條目順序：作品自己的條目 → 名稱最像的 → 系列總覽；放送時段、節目條目（例如「衛星アニメ劇場」）不採用
+    const J = norm(jp), K = norm(stripSeason(jp || '')), near1 = k => { const b = norm(k.replace(/ \(.*\)$/, '')); return (w.own && k === go(w.own) && !/一覧$/.test(k) ? 8 : 0) + (b === J || b === K ? 5 : J.includes(b) || K && b.includes(K) ? 3 : 0) - (/一覧$|シリーズ$/.test(k) ? 2 : 0); };
+    const slotPage = k => wiki.pages[k].cats.some(c => /放送枠|アニメ枠|帯番組|情報番組|バラエティ番組|深夜テレビ番組|BS2の番組/.test(c)) && near1(k) < 3;
+    const t = uniq([...w.p.map(go), ...byName]).filter(k => !slotPage(k)).map((k, i) => [k, i, near1(k)]).sort((a, b) => b[2] - a[2] || a[1] - b[1]).map(z => z[0]);
     const pages = t.map(k => wiki.pages[k]);
     if (pages.some(p => p.cats.some(c => /^(アダルトアニメ|成人向けアニメ)/.test(c)))) { bad.push(x); continue; }
     const txt = pages.slice(0, 2).flatMap(p => [...p.cats.filter(c => /アニメ|漫画$/.test(c) && !/レーベル|文庫|コミックス/.test(c)), ...p.info.map(i => plain(i[3]))]).join('|');
@@ -246,6 +249,9 @@ export function build({ names = { title: {}, sub: {} }, themes, wd, wiki, video 
     for (const k of t) byPage.has(k) ? byPage.get(k).push(x) : byPage.set(k, [x]);
     animes.push(x);
   }
+  // 沒有條目或只有系列總覽時，沿用同系列、名稱包含在內的作品條目
+  { const sr = {}; for (const x of animes) for (const k of x.a.sr) (sr[k] ??= []).push(x); const base = k => norm(k.replace(/ \(.*\)$/, '')), old = new Map(animes.map(x => [x, x.pg]));
+    for (const x of animes) if (!x.pg || /一覧$|シリーズ$/.test(x.pg)) { const J = norm(x.jp), c = uniq(x.a.sr.flatMap(k => sr[k]).map(z => old.get(z))).filter(k => k && !/一覧$|シリーズ$/.test(k) && base(k).length > 3 && J.startsWith(base(k))).sort((a, b) => base(b).length - base(a).length)[0]; if (c) { if (!x.pg || !x.zp) x.zp ||= (wiki.zhPage || wiki.zh || {})[c] || ''; x.pg = c; } } }
   // 原作和動畫在中文維基分成兩個條目時，改連動畫的條目
   for (const x of animes) { const m = (x.a.mf === 'MOVIE' && wiki.zhMovie?.[x.pg]) || wiki.zhAnime?.[x.pg]; if (!m) continue; x.zp = m[0]; if (/アニメ/.test(m[1]) && m[1].startsWith(x.pg)) x.pg = m[1]; }
   borrowZh(animes, subs);
@@ -417,6 +423,11 @@ export function build({ names = { title: {}, sub: {} }, themes, wd, wiki, video 
   }
   for (const s of songs) for (const i of [5, 6]) s[i] = s[i].replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n));
   const SE = { WINTER: 0, SPRING: 1, SUMMER: 2, FALL: 3 }, MF = ['TV', 'TV_SHORT', 'MOVIE', 'OVA', 'ONA', 'SPECIAL'];
+  // 搜尋用的讀音：沒有羅馬字的日文歌名和人名，以及官方影片標題裡的英文
+  if (reader) {
+    for (const s of songs) { const r = CJK.test(s[5]) && !s[6] ? flat(reader.read(s[5])) : '', m = M[s[14]], seen = norm(s[5] + s[6] + s[7].map(i => people[i].join('')).join('')), en = Array.isArray(m) ? uniq((m[0].normalize('NFKC').match(/[A-Za-z][A-Za-z'’]{2,}/g) || []).map(x => x.toLowerCase().replace(/['’]/g, ''))).filter(x => !/^(?:official|music|video|audio|lyrics?|full|ver|version|size|opening|ending|theme|song|anime|feat|from|the|and|for|with|creditless|animation|clip|short|live|tour|youtube|edit|topic|series)$/.test(x) && !seen.includes(x)).slice(0, 8).join(' ') : ''; if (r || en) { while (s.length < 16) s.push(''); s[16] = [r, en].filter(Boolean).join(' '); } }
+    for (const p of people) if (p && CJK.test(p[0]) && !p[1] && p[0].length < 30) { const r = flat(reader.read(p[0])); if (r.length > 1) { p[1] ||= ''; p[2] = r; } }
+  }
   return {
     date, genres: GENRES.map(g => g[0]), people,
     anime: animes.map(x => [x.jp, x.a.a === x.jp ? '' : x.a.a, x.zh, uniq([x.a.e, ...x.a.sy].filter(s => s.length < 60)).join('|'), x.y, SE[x.a.se] ?? -1, MF.indexOf(x.a.mf), x.src, x.g, x.a.sr.join('|'), x.a.al, x.pg, x.zp]),
