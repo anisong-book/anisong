@@ -68,7 +68,7 @@ export async function fromYouTube(data, known, wikidata) {
   // 2. Wikidata 登記的歌手頻道，每 30 天更新
   if (wikidata && !(DAY - (st.wd || 0) < 30)) { try { for (const c of await wikidata()) st.ch[c] ??= [0, 0]; st.wd = DAY; } catch (e) { console.log('Wikidata 頻道查詢失敗，明天再試', e.message); } }
   // 3. 搜尋還沒有官方頻道、缺最多影片的歌手
-  const RULE = 2; if (st.rule !== RULE) { st.rule = RULE; for (const c in st.ch) st.ch[c] = [0, 0]; } // 規則改版時重讀所有頻道
+  const RULE = 3; if (st.rule !== RULE) { st.rule = RULE; for (const c in st.ch) st.ch[c] = [0, 0]; } // 規則改版時重讀所有頻道
   const has = new Set(Object.values(st.hit).flat()); for (const s of data.songs) if (s[14]) has.add(s[0]);
   let first = new Set(); try { first = new Set(JSON.parse(fs.readFileSync('yt-priority.json'))); } catch {}
   const need = new Map(); for (const s of data.songs) if (s[2] < 3 && !s[4] && !has.has(s[0])) for (const i of s[7].slice(0, 2)) { const o = need.get(i) || need.set(i, { n: 0, s }).get(i); o.n += (s[2] < 2 ? 1 : .4) * (first.has(data.anime[s[1]]?.[0]) ? 50 : 1); if ((s[13] || data.anime[s[1]]?.[4] || 0) > (o.s[13] || data.anime[o.s[1]]?.[4] || 0)) o.s = s; }
@@ -78,15 +78,17 @@ export async function fromYouTube(data, known, wikidata) {
     asked++; st.ask[n] = DAY; for (const v of j.items || []) { const c = v.snippet.channelTitle; if ([n, r].some(x => x && official(x.replace(/[（(].*$/, ''), c))) st.ch[v.snippet.channelId] ??= [0, 0]; }
   }
   // 4. 讀官方頻道的影片清單：第一次最多 1,000 支，之後只看新的
-  const found = new Map(), list = Object.entries(st.ch).filter(([, [t]]) => DAY - t >= 7 || !t).sort((a, b) => a[1][0] - b[1][0]); let scanned = 0;
+  const found = new Map(), list = Object.entries(st.ch).filter(([, [t]]) => DAY - t >= 7 || !t).sort((a, b) => a[1][0] - b[1][0]); let scanned = 0; const read = [];
   await pool(list, 6, async ([c, [t]]) => {
-    if (late() || units >= LIMIT - 400) return; let tok = '', ok = false;
-    for (let p = 0; p < (t ? 2 : 20); p++) { const j = await api('playlistItems', { part: 'snippet', playlistId: 'UU' + c.slice(2), maxResults: 50, ...(tok && { pageToken: tok }) }); if (!j) return; ok = true; for (const v of j.items || []) { const id = v.snippet.resourceId?.videoId, m = id && !(id in meta) ? match(v.snippet.title, v.snippet.videoOwnerChannelTitle || v.snippet.channelTitle) : []; if (m.length) found.set(id, m); } tok = j.nextPageToken; if (!tok) break; }
-    if (ok) { st.ch[c] = [DAY, 1]; scanned++; }
+    if (late() || units >= LIMIT - 400) return; let tok = '', ok = false; const mine = [];
+    for (let p = 0; p < (t ? 2 : 20); p++) { const j = await api('playlistItems', { part: 'snippet', playlistId: 'UU' + c.slice(2), maxResults: 50, ...(tok && { pageToken: tok }) }); if (!j) return; ok = true; for (const v of j.items || []) { const id = v.snippet.resourceId?.videoId, m = id && !(id in meta) ? match(v.snippet.title, v.snippet.videoOwnerChannelTitle || v.snippet.channelTitle) : []; if (m.length) { found.set(id, m); mine.push(id); } } tok = j.nextPageToken; if (!tok) break; }
+    if (ok) { read.push([c, mine]); scanned++; }
   });
   // 5. 新找到的影片再確認能不能嵌入、台灣能不能看
   const d1 = await details([...found.keys()]); Object.assign(meta, d1.meta);
   for (const [id, l] of found) if (Array.isArray(meta[id]) && meta[id][2] >= 50 && meta[id][2] < 900) st.hit[id] = l;
+  // 影片都確認完的頻道才算讀過；額度中途用完的，明天重讀
+  for (const [c, l] of read) if (l.every(id => id in meta)) st.ch[c] = [DAY, 1];
   const ids = new Set(data.songs.map(s => s[0])); for (const v in st.hit) { st.hit[v] = st.hit[v].filter(s => ids.has(s)); if (!st.hit[v].length) delete st.hit[v]; }
   fs.writeFileSync(FILE, JSON.stringify(st));
   console.log(`YouTube：用了 ${units} 單位、搜尋 ${asked} 次；官方頻道 ${Object.keys(st.ch).length} 個，今天讀了 ${scanned} 個，還有 ${Math.max(0, list.length - scanned)} 個排隊；採用影片 ${Object.keys(st.hit).length} 支`);
