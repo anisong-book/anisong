@@ -38,25 +38,27 @@ h1{font:400 clamp(32px,5vw,46px)/1.05 "Dela Gothic One",sans-serif;margin:0 0 12
 </div></header>
 <style>
 #panel{background:var(--panel);border-bottom:1px solid var(--line);padding:4px 16px 14px}
-.row{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;padding:9px 0;border-bottom:1px solid var(--line);margin:0;border-inline:0;border-top:0}
-.row>b{padding-top:7px;font-size:15px}
-.opts{display:flex;flex-wrap:wrap;gap:6px}
-.opts label{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:3px 11px 3px 9px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;font-size:15px;line-height:1.3;max-width:100%}
-.opts label:has(:checked){background:var(--on);border-color:var(--ink)}
-.opts small{color:var(--dim);font-size:13px}.opts label:has(:checked) small{color:inherit}
-.opts .zero{opacity:.5}
+.fh{display:flex;align-items:center;justify-content:space-between;min-height:48px;gap:8px}.fh b{font-size:18px}.fh button{min-height:34px;padding:0 10px;font-size:14px}
+.cat{margin:0;padding:12px 0 2px;color:var(--dim);font-size:13px;border-top:1px solid var(--line)}
+.fg>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:42px;padding:3px 6px;margin-inline:-6px;border-radius:8px;font-size:16px}.fg>summary::-webkit-details-marker{display:none}.fg>summary:hover{background:var(--on)}
+.fg>summary::after{content:"";width:8px;height:8px;border:solid var(--dim);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px);flex:none;margin-inline:4px 3px}.fg[open]>summary::after{transform:rotate(225deg) translate(-3px,-3px)}
+.fg>summary span{font-weight:600;flex:none}.fg>summary em{font-style:normal;font-size:13px;color:var(--hot);margin-inline-start:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fb{padding:0 0 10px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:0 10px}
+.opts label{display:flex;align-items:center;gap:8px;min-height:36px;padding:3px 6px;margin-inline:-6px 0;border-radius:7px;cursor:pointer;font-size:15px;line-height:1.3;min-width:0}
+.opts label:hover{background:var(--on)}.opts label span{overflow-wrap:anywhere}.opts label:has(:checked) span{font-weight:700}
+.opts small{color:var(--dim);font-size:12px;margin-inline-start:auto;flex:none}
+.opts .zero{opacity:.45}.long .zero{display:none}.opts label:has(#all),.opts .note{grid-column:1/-1}
 input[type=checkbox]{width:18px;height:18px;accent-color:#b8103a;flex:none;margin:0}
-.row input[type=search]{width:min(320px,100%);margin-bottom:8px}
-.row .note{width:100%;color:var(--dim);font-size:14px}
-.years{margin-top:8px}.years summary,#more-f>summary{cursor:pointer;min-height:36px;padding:6px 0;color:var(--hot);font-size:15px}
-#more-f>summary{font-weight:700;padding-top:12px}
+.fb input[type=search]{width:min(340px,100%);margin-bottom:6px;min-height:40px}
+.fb .note{color:var(--dim);font-size:14px;padding:4px 0}
+.years{margin-top:4px}.years summary{cursor:pointer;min-height:36px;padding:6px 0;color:var(--hot);font-size:15px}
 #toggle{display:none;width:100%;margin-top:10px;font-weight:700}
-@media(min-width:1000px){.layout{display:grid;grid-template-columns:352px minmax(0,1fr);max-width:1400px;margin:auto;align-items:start}
-#panel{position:sticky;top:0;max-height:100vh;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;border-bottom:0;border-inline-end:1px solid var(--line);padding:6px 14px 30px 16px}
-.row{grid-template-columns:minmax(0,1fr);gap:6px;padding:12px 0}.row>b{padding:0}.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.opts label small{margin-inline-start:auto}.opts label:has(#all),.opts .note{grid-column:1/-1}.opts label span{overflow-wrap:anywhere}.opts label{min-height:34px;padding:2px 9px 2px 7px;font-size:14px;gap:6px}.opts small{font-size:12px}.row input[type=search]{width:100%}
+@media(min-width:1000px){.layout{display:grid;grid-template-columns:336px minmax(0,1fr);max-width:1400px;margin:auto;align-items:start}
+#panel{position:sticky;top:0;max-height:calc(100dvh - var(--pt,0px));overflow-y:auto;scrollbar-width:thin;border-bottom:0;border-inline-end:1px solid var(--line);padding:0 16px 20px}
+.fh{position:sticky;top:0;background:var(--panel);z-index:2}.fb input[type=search]{width:100%}.opts{gap:0 6px}.opts label{font-size:14px;gap:7px;min-height:34px}
 main.in{margin:0;max-width:none;padding-inline:26px}header .in,footer .in{max-width:1368px}}
-@media(max-width:999px){#toggle{display:block}#panel:not(.open) .fold{display:none}}
-@media(max-width:640px){.row{grid-template-columns:minmax(0,1fr);gap:4px}.row>b{padding:0}}
+@media(max-width:999px){#toggle{display:block}#panel:not(.open) .fold{display:none}.cat.first{border-top:0;padding-top:0}}
 </style>
 <div class="layout">
 <section id="panel" aria-label="篩選條件"><div class="in" id="filters"></div></section>
@@ -215,16 +217,17 @@ function prepare(){
  const opt=(l,f=(v,i)=>i)=>l.map((v,i)=>[String(f(v,i)),v]),G=D.genres.map((v,i)=>[String(i),v]);
  // k=代號，t=標題，opts=勾選項目，get=歌曲的值；要增減條件改這裡即可
  GROUPS=[
-  {k:'ty',t:'歌曲分類',opts:opt(TYPE),get:r=>[r.ty],top:1},
-  {k:'src',t:'改編來源',opts:Object.entries(SRC),get:r=>r.x.src===null?[]:[r.x.src],top:1},
-  {k:'y',t:'年代',years:yrs,opts:yrs.map(y=>[String(y),y+' 年']),get:r=>r.y?[r.y]:[]},
-  {k:'se',t:'播出季度',opts:opt(SEASON),get:r=>r.x.se<0?[]:[r.x.se]},
-  {k:'mf',t:'作品形式',opts:opt(FORMAT),get:r=>r.x.mf<0?[]:[r.x.mf]},
-  {k:'g',t:'作品類型',opts:G.slice(0,au0),get:r=>r.x.g,and:1},
-  {k:'au',t:'觀眾取向',opts:G.slice(au0),get:r=>r.x.au,more:1},
-  {k:'ar',t:'歌手',people:1,get:r=>r.ar,more:1},{k:'co',t:'作曲',people:1,get:r=>r.co,more:1},{k:'ly',t:'作詞',people:1,get:r=>r.ly,more:1},{k:'am',t:'編曲',people:1,get:r=>r.am,more:1},
-  {k:'vv',t:'播放版本',opts:Object.entries(VER),get:vcs},
-  {k:'mk',t:'其他',opts:[['pick','站長推薦'],['fav','我的收藏'],['hist','播放過'],['new','還沒播過'],['bi','可用 Bilibili 播放'],['un','非官方影片（!）'],['who','已有歌手資料'],['zh','有中文作品名'],['noalb','不含專輯']],get:r=>[picks.has(r.id)&&'pick',favs.has(r.id)&&'fav',played.has(r.id)?'hist':exist(r)&&'new',r.b0&&'bi',(r.F?.un||r.T?.un)&&'un',r.ar.length&&'who',(r.x.zh||/[\u4e00-\u9fff]/.test(r.x.a)&&!/[\u3040-\u30ff]/.test(r.x.a))&&'zh',r.gr!=='專輯'&&r.ty!==3&&'noalb'],allof:1}
+  {k:'ty',c:'歌曲',t:'歌曲分類',opts:opt(TYPE),get:r=>[r.ty],top:1},
+  {k:'vv',c:'歌曲',t:'影片版本',opts:Object.entries(VER),get:vcs},
+  {k:'y',c:'作品',t:'年代',years:yrs,opts:yrs.map(y=>[String(y),y+' 年']),get:r=>r.y?[r.y]:[]},
+  {k:'se',c:'作品',t:'播出季度',opts:opt(SEASON),get:r=>r.x.se<0?[]:[r.x.se]},
+  {k:'g',c:'作品',t:'作品類型',opts:G.slice(0,au0),get:r=>r.x.g,and:1},
+  {k:'src',c:'作品',t:'改編來源',opts:Object.entries(SRC),get:r=>r.x.src===null?[]:[r.x.src]},
+  {k:'mf',c:'作品',t:'作品形式',opts:opt(FORMAT),get:r=>r.x.mf<0?[]:[r.x.mf]},
+  {k:'au',c:'作品',t:'觀眾取向',opts:G.slice(au0),get:r=>r.x.au},
+  {k:'ar',c:'人物',t:'歌手',people:1,get:r=>r.ar},{k:'co',c:'人物',t:'作曲',people:1,get:r=>r.co},{k:'ly',c:'人物',t:'作詞',people:1,get:r=>r.ly},{k:'am',c:'人物',t:'編曲',people:1,get:r=>r.am},
+  {k:'mk',c:'其他',t:'我的紀錄與推薦',opts:[['pick','站長推薦'],['fav','我的收藏'],['hist','播放過'],['new','還沒播過']],get:r=>[picks.has(r.id)&&'pick',favs.has(r.id)&&'fav',played.has(r.id)?'hist':exist(r)&&'new'],allof:1},
+  {k:'ex',c:'其他',t:'進階條件',opts:[['bi','可用 Bilibili 播放'],['un','非官方影片（!）'],['who','已有歌手資料'],['zh','有中文作品名'],['noalb','不含專輯']],get:r=>[r.b0&&'bi',(r.F?.un||r.T?.un)&&'un',r.ar.length&&'who',(r.x.zh||/[\u4e00-\u9fff]/.test(r.x.a)&&!/[\u3040-\u30ff]/.test(r.x.a))&&'zh',r.gr!=='專輯'&&r.ty!==3&&'noalb'],allof:1}
  ];
  for(const g of GROUPS)S[g.k]=new Set();
 }
@@ -266,17 +269,29 @@ const SORT={new:(a,b)=>time(b)-time(a)||tie(a,b),old:(a,b)=>(a.y?time(a):1e9)-(b
 
 /* ---------- 篩選面板 ---------- */
 const box=(k,v,t)=>`<label><input type="checkbox" data-k="${k}" value="${esc(v)}"><span>${esc(t)}</span> <small></small></label>`;
+let opened=new Set(load('open1',['ty','y']));
 function panel(){
- const row=g=>`<div class="row${g.top?'':' fold'}" role="group" aria-label="${g.t}"><b>${g.t}</b><div>${g.people?`<input type="search" id="f-${g.k}" placeholder="輸入名字找${g.t}" aria-label="找${g.t}"><div class="opts" id="o-${g.k}"></div>`
+ const row=g=>`<details class="fg${g.top?'':' fold'}${g.years||(g.opts?.length>8)?' long':''}" data-g="${g.k}"${opened.has(g.k)?' open':''}><summary><span>${g.t}</span><em></em></summary><div class="fb" role="group" aria-label="${g.t}">${g.people?`<input type="search" id="f-${g.k}" placeholder="輸入名字找${g.t}" aria-label="找${g.t}"><div class="opts" id="o-${g.k}"></div>`
   :g.years?`<div class="opts">${[...new Set(g.years.map(y=>Math.floor(y/10)*10))].map(d=>`<label><input type="checkbox" data-dec="${d}"><span>${d} 年代</span> <small></small></label>`).join('')}</div><details class="years"><summary>勾選單一年份</summary><div class="opts">${g.opts.map(o=>box(g.k,...o)).join('')}</div></details>`
-  :`<div class="opts">${g.opts.map(o=>box(g.k,...o)).join('')}${g.and?'<label><input type="checkbox" id="all"><span>須同時符合所有勾選的類型</span></label>':''}</div>`}</div></div>`;
- $('filters').innerHTML=GROUPS.filter(g=>!g.more).map(row).join('')+`<details id="more-f" class="fold"><summary>更多條件：歌手、作曲、作詞、編曲、觀眾取向</summary>${GROUPS.filter(g=>g.more).map(row).join('')}</details><button id="toggle" aria-expanded="false">顯示全部篩選條件</button>`;
+  :`<div class="opts">${g.and?'<label><input type="checkbox" id="all"><span>須同時符合所有勾選的類型</span></label>':''}${g.opts.map(o=>box(g.k,...o)).join('')}</div>`}</div></details>`;
+ let c='';$('filters').innerHTML=`<div class="fh"><b>篩選條件</b><button id="f-clear" hidden>全部清除</button></div>`+GROUPS.map(g=>(g.c!==c?`<p class="cat${c?' fold':' first'}">${c=g.c}</p>`:'')+row(g)).join('')+'<button id="toggle" aria-expanded="false">顯示全部篩選條件</button>';
  $('toggle').onclick=()=>{const o=$('panel').classList.toggle('open');$('toggle').setAttribute('aria-expanded',o);$('toggle').textContent=o?'收合篩選條件':'顯示全部篩選條件'};
- $('more-f').ontoggle=()=>render(true);
+ $('f-clear').onclick=()=>{for(const g of GROUPS)S[g.k].clear();S.all=false;render()};
+ // 展開狀態會記住；收合的項目不計算數量
+ $('filters').addEventListener('toggle',e=>{const k=e.target.dataset.g;if(!k||opened.has(k)===e.target.open)return;opened[e.target.open?'add':'delete'](k);keep('open1',[...opened]);if(e.target.open)counts(words())},true);
+ // 頁首還看得到時，左側高度扣掉頁首，讓選單底部不會被切掉
+ const fit=()=>document.documentElement.style.setProperty('--pt',Math.max(0,Math.round(document.querySelector('.layout').getBoundingClientRect().top))+'px');
+ fit();addEventListener('scroll',fit,{passive:true});addEventListener('resize',fit);new ResizeObserver(fit).observe(document.querySelector('header'));
+}
+const opens=ks=>{for(const k of ks){opened.add(k);const d=document.querySelector(`[data-g="${k}"]`);if(d)d.open=true}};
+function picked1(g,sel){
+ let l=sel.map(v=>label(g,v));if(g.years){const has=new Set(sel),D1=[...new Set(g.years.map(y=>Math.floor(y/10)*10))].filter(d=>g.years.filter(y=>Math.floor(y/10)*10===d).every(y=>has.has(String(y))));l=[...D1.map(d=>d+' 年代'),...sel.filter(y=>!D1.includes(Math.floor(y/10)*10)).map(y=>y+' 年')]}
+ return l.length>2?`已選 ${l.length} 項`:l.join('、');
 }
 function counts(w){
+ let any=false;
  for(const g of GROUPS){
-  if(g.more&&!$('more-f').open)continue;
+  const sel=[...S[g.k]];any||=sel.length>0;document.querySelector(`[data-g="${g.k}"] em`).textContent=picked1(g,sel);if(!opened.has(g.k))continue;
   const c=new Map();
   // 「須同時符合」時，數字代表再勾這一項會剩幾首
   const skip=g.allof||(g.and&&S.all)?'':g.k;
@@ -285,7 +300,7 @@ function counts(w){
   for(const i of document.querySelectorAll(`input[data-k="${g.k}"]`)){const n=c.get(i.value)||0;i.checked=S[g.k].has(i.value);i.parentNode.querySelector('small').textContent=num(n);i.parentNode.classList.toggle('zero',!n&&!i.checked)}
   if(g.years)for(const i of document.querySelectorAll('[data-dec]')){const l=g.years.filter(y=>Math.floor(y/10)*10==i.dataset.dec).map(String),on=l.filter(y=>S.y.has(y)).length;i.checked=on===l.length;i.indeterminate=on>0&&on<l.length;const n=l.reduce((a,y)=>a+(c.get(y)||0),0);i.parentNode.querySelector('small').textContent=num(n);i.parentNode.classList.toggle('zero',!n)}
  }
- $('all').checked=S.all;
+ $('all').checked=S.all;$('f-clear').hidden=!any;
 }
 function people(g,c){
  const f=norm($('f-'+g.k).value),sel=S[g.k];for(const v of sel)if(!c.has(v))c.set(v,0);
@@ -340,7 +355,7 @@ function save(){
 function restore(){
  if(!web)return;const p=new URLSearchParams(location.hash.slice(1));S.q=p.get('q')||'';S.all=p.get('all')==='1';if(SORT[p.get('sort')])S.sort=p.get('sort');
  for(const g of GROUPS){S[g.k]=new Set();for(const v of (p.get(g.k)||'').split('~').filter(Boolean)){const t=g.people?String(D.people.findIndex(x=>x[0]===v)):v==='none'?'':v;if(g.people?t!=='-1':g.opts.some(o=>o[0]===t))S[g.k].add(t)}}
- $('q').value=S.q;$('sort').value=S.sort;if(GROUPS.some(g=>g.more&&S[g.k].size))$('more-f').open=true;
+ $('q').value=S.q;$('sort').value=S.sort;opens(GROUPS.filter(g=>S[g.k].size).map(g=>g.k));
 }
 
 /* ---------- 封面：用作品的 AniList 編號查詢，只查畫面上看得到的，存在瀏覽器 30 天 ---------- */
