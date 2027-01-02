@@ -411,15 +411,24 @@ export function build({ names = { title: {}, sub: {} }, themes, wd, wiki, video 
     for (const v of pool) if ((ts.some(t => v.n.includes(t)) && names.some(n => v.n.includes(n) || v.pg.includes(n))) || (v.base.length > 5 && v.base === v.n && ts.includes(v.base) && same.get(v.base).size === 1)) add(s, v.id, v.t);
   }
   // 依影片的實際標題判斷版本，完整版優先；不能嵌入、已刪除或標題對不上的不採用
-  const M = video.meta || {}; let videoN = 0;
+  const M = video.meta || {}; let videoN = 0, tvN = 0;
+  // 動畫片頭、片尾影片：長度約一分半，標題要寫明是 OP／ED 或 TV 版，而且片頭片尾不能對錯
+  const isTV = ([title, ch, sec], s, x, ts) => {
+    const t = title.normalize('NFKC'); if (sec && (sec < 55 || sec > 130) || /\blive\b|ライブ|from \d{4}|#shorts|\bspot\b|\bMV\b|music video|short ver|live ?ver|\bPV\b|第\d弾|introductory|special movie|behind|告知|試聴|視聴/i.test(t)) return false;
+    if (/tv ?(?:size|サイズ)/i.test(t) && ts.some(w => norm(t).includes(w))) return true;
+    const op = /オープニング|\b(?:NC)?OP\d*\b|opening/i.test(t) || /OP(?:映像|テーマ|主題歌|ムービー)/.test(t), ed = /エンディング|\b(?:NC)?ED\d*\b|ending/i.test(t) || /ED(?:映像|テーマ|主題歌|ムービー)/.test(t); if (op !== ed && (s[2] === 0) !== op) return false;
+    let n = norm(t); for (const w of [x?.jp, x?.zh, x?.a.a].map(w => norm(w)).filter(w => w && !ts.includes(w))) n = n.replace(w, ''); for (const w of [x?.jp, x?.a.a].map(w => norm(w))) if (ts.includes(w)) { const i = n.indexOf(w); n = n.slice(0, i) + n.slice(i + w.length); }
+    return ts.some(w => n.includes(w)) && (op || ed || /tv ?(?:size|サイズ|ver|edit)|TVアニメ|テレビアニメ|ノンクレジット|ノンテロップ|creditless|主題歌/i.test(t));
+  };
   for (const [s, l] of cand) {
     const ts = [s[5], s[6]].map(norm).filter(Boolean);
-    const ok = l.flatMap(c => {
+    const all = l.flatMap(c => {
       const m = M[c.id]; if (typeof m === 'number') return [];
       if (m && !c.sure && !ts.some(t => norm(m[0]).includes(t))) return [];
-      let k = m ? videoClass(m[0], m[1]) : videoClass(c.label); if (m?.[2]) { if (k === 'u') k = m[2] >= 150 ? 'f' : m[2] <= 115 ? 't' : 'u'; else if (/[fm]/.test(k) && m[2] <= 115) k = 't'; } return k === 'n' ? [] : [[RANK.indexOf(k), c.id, k]];
-    }).sort((a, b) => a[0] - b[0])[0];
+      let k = m ? videoClass(m[0], m[1]) : videoClass(c.label); if (m?.[2]) { if (k === 'u') k = m[2] >= 150 ? 'f' : m[2] <= 115 ? 't' : 'u'; else if (/[fm]/.test(k) && m[2] <= 115) k = 't'; } return k === 'n' ? [] : [[RANK.indexOf(k), c.id, k, m]];
+    }).sort((a, b) => a[0] - b[0]), ok = all[0];
     if (ok) { s[14] = ok[1]; s[15] = ok[2]; videoN++; }
+    if (ok && ok[2] !== 't' && s[2] < 2) { const tv = all.find(z => z[2] === 't' && Array.isArray(z[3]) && isTV(z[3], s, animes[s[1]], ts)); if (tv) { while (s.length < 17) s.push(''); s[17] = tv[1]; tvN++; } }
   }
   for (const s of songs) for (const i of [5, 6]) s[i] = s[i].replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n));
   const SE = { WINTER: 0, SPRING: 1, SUMMER: 2, FALL: 3 }, MF = ['TV', 'TV_SHORT', 'MOVIE', 'OVA', 'ONA', 'SPECIAL'];
@@ -431,6 +440,6 @@ export function build({ names = { title: {}, sub: {} }, themes, wd, wiki, video 
   return {
     date, genres: GENRES.map(g => g[0]), people,
     anime: animes.map(x => [x.jp, x.a.a === x.jp ? '' : x.a.a, x.zh, uniq([x.a.e, ...x.a.sy].filter(s => s.length < 60)).join('|'), x.y, SE[x.a.se] ?? -1, MF.indexOf(x.a.mf), x.src, x.g, x.a.sr.join('|'), x.a.al, x.pg, x.zp]),
-    songs, candidates: [...new Set([...cand.values()].flat().map(c => c.id))], fixes, added, renamed, near2, sung, stats: { wikiN, named, video: videoN }
+    songs, candidates: [...new Set([...cand.values()].flat().map(c => c.id))], fixes, added, renamed, near2, sung, stats: { wikiN, named, video: videoN, tv: tvN }
   };
 }
