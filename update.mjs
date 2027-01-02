@@ -1,7 +1,7 @@
 // 每天自動執行：抓取最新資料，產生 data.json。任何一步失敗就停止，網站會保留前一天的版本。
 import fs from 'node:fs';
 import * as OpenCC from 'opencc-js';
-import { build, stripSeason, linkTargets, videosIn } from './build.mjs';
+import { build, stripSeason, linkTargets, videosIn, addExtra } from './build.mjs';
 import { extract } from './extract.mjs';
 const UA = `AnisongBook/1.0 (${process.env.SITE_CONTACT || 'https://github.com'})`;
 const SPEED = +(process.env.SPEED ?? 1);           // 測試用，正式執行請維持 1
@@ -144,7 +144,7 @@ async function getBlocked(themes, known) {
 }
 const prev = JSON.parse(fs.readFileSync('data.json')), first = JSON.parse(fs.readFileSync('blocklist.json'));
 const log = (k, n) => console.log(new Date().toISOString().slice(11, 19), k, n);
-const themes = await getThemes(); log('動畫', themes.reduce((n, [, l]) => n + l.length, 0));
+const themes = await getThemes(); addExtra(themes, { yt }, JSON.parse(fs.readFileSync('extra-songs.json'))); log('動畫', themes.reduce((n, [, l]) => n + l.length, 0));
 const block = [...first, ...await getBlocked(themes, new Set([...first, ...prev.anime.map(a => a[10])]))]; log('排除', block.length);
 const { lab, base, titles } = await getWikidata(); log('Wikidata', Object.keys(lab).length);
 const wiki = await getWiki(themes, lab); log('維基頁面', Object.keys(wiki.pages).length);

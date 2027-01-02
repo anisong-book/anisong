@@ -20,6 +20,7 @@
 | `data.json` | 歌曲資料，由程式產生 |
 | `video-meta.json` | YouTube 影片標題，用來判斷完整版或短版 |
 | `update.mjs`、`extract.mjs`、`build.mjs` | 抓取與整理資料 |
+| `extra-songs.json` | 人工補充的作品與歌曲，資料來源沒收錄的寫在這裡 |
 | `firebase-config.js` | Google 登入的設定，填好後登入按鈕才會出現 |
 | `firestore.rules` | 雲端資料的安全規則，貼到 Firebase 使用 |
 | `zh-names.json` | 中文作品名與副標題對照表，可以自己增改 |

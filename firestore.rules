@@ -2,6 +2,20 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // 站長：在 admins 集合裡有自己帳號代碼的人（只能從 Firebase 後台新增）
+    function isAdmin() {
+      return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    match /admins/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // 站長推薦：任何人都能看，只有站長能改
+    match /site/{id} {
+      allow get: if true;
+      allow write: if isAdmin();
+    }
+
     // 個人資料：每個人只能讀寫自己的
     match /users/{uid} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
@@ -39,7 +53,7 @@ service cloud.firestore {
           && d.uid == request.auth.uid && d.at == request.time
           && d.name is string && d.name.size() > 0 && d.name.size() <= 40
           && d.by is string && d.by.size() > 0 && d.by.size() <= 20
-          && d.ids is list && d.ids.size() > 0 && d.ids.size() <= 300
+          && d.ids is list && d.ids.size() > 0 && d.ids.size() <= 1000
           && d.k is list && d.k.size() <= 200;
       }
       function changed() {
@@ -65,7 +79,7 @@ service cloud.firestore {
         || (changed().hasOnly(['rep'])
           && onlyMe(request.resource.data.rep, resource.data.rep)
           && request.resource.data.rep.size() == resource.data.rep.size() + 1));
-      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || isAdmin());
     }
   }
 }

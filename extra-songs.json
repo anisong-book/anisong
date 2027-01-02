@@ -1,0 +1,11 @@
+[
+ {
+  "al": 168013, "mal": 56196, "year": 2024, "season": "SUMMER", "format": "MOVIE",
+  "native": "僕のヒーローアカデミア THE MOVIE ユアネクスト", "romaji": "Boku no Hero Academia THE MOVIE: YOU'RE NEXT", "english": "My Hero Academia: You're Next",
+  "synonyms": ["ヒロアカ ユアネクスト", "我的英雄學院 第四部劇場版"], "series": ["Boku no Hero Academia"],
+  "songs": [
+   { "type": "OP", "native": "ホムンクルス", "romaji": "Homunculus", "singer": ["Vaundy"], "composer": ["Vaundy"], "lyrics": ["Vaundy"], "arranger": [], "youtube": "ZhUa0CumyxQ" },
+   { "type": "ED", "native": "", "romaji": "Gift", "singer": ["Vaundy"], "composer": ["Vaundy"], "lyrics": ["Vaundy"], "arranger": [], "youtube": "sADskV54iNc" }
+  ]
+ }
+]

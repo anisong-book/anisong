@@ -176,6 +176,20 @@ function borrowZh(animes, sub) {
   }
 }
 
+/* ---------- 人工補充的歌曲（extra-songs.json）：資料來源沒收錄的作品 ---------- */
+export function addExtra(themes, video, extra) {
+  const all = new Map(themes.flatMap(([, l]) => l).map(a => [a.al, a])), who = l => (l || []).map(n => Array.isArray(n) ? [n[0], n[1] || '', ''] : [n, '', '']);
+  for (const e of extra) {
+    let a = all.get(e.al);
+    if (!a) { a = { id: 'x' + e.al, a: e.romaji, n: e.native || '', e: e.english || '', sy: e.synonyms || [], se: e.season || '', mf: e.format || '', sr: e.series || [], al: e.al, mal: e.mal || 0, th: [] }; let y = themes.find(t => t[0] === e.year); if (!y) themes.push(y = [e.year, []]); y[1].push(a); all.set(e.al, a); }
+    e.songs.forEach((s, i) => {
+      if (a.th.some(t => [t.s, t.n].map(norm).some(n => n && [s.romaji, s.native].map(norm).includes(n)))) return; // 來源後來補上了就不重複
+      const id = `x${e.al}-${s.type}${i + 1}`; a.th.push({ id, ty: s.type, q: s.no || 0, gr: '', s: s.romaji || s.native, n: s.native || '', p: who(s.singer), c: who(s.composer), l: who(s.lyrics), m: who(s.arranger) });
+      if (s.youtube) video.yt[id] = ['https://www.youtube.com/watch?v=' + s.youtube];
+    });
+  }
+}
+
 /* ---------- 組合 ---------- */
 export function build({ names = { title: {}, sub: {} }, themes, wd, wiki, video = { mv: {}, redir: {}, yt: {} }, toTW = s => s, date }) {
   const over = Object.fromEntries(Object.entries(names.title).map(([k, v]) => [norm(k), v])), bases = Object.entries(names.title).map(([k, v]) => [k.normalize('NFKC'), v]).sort((a, b) => b[0].length - a[0].length);
