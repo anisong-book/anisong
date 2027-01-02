@@ -16,6 +16,20 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // 回報與建議：任何人都能送出，只有站長能看、改狀態和刪除
+    match /feedback/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['type', 'text', 'song', 'page', 'ua', 'st', 'at'])
+        && id.size() <= 60
+        && request.resource.data.type in ['data', 'bug', 'idea']
+        && request.resource.data.text is string && request.resource.data.text.size() >= 4 && request.resource.data.text.size() <= 1000
+        && request.resource.data.song is string && request.resource.data.song.size() <= 200
+        && request.resource.data.page is string && request.resource.data.page.size() <= 400
+        && request.resource.data.ua is string && request.resource.data.ua.size() <= 250
+        && request.resource.data.st == 'new' && request.resource.data.at == request.time;
+      allow read, delete: if isAdmin();
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st']);
+    }
+
     // 個人資料：每個人只能讀寫自己的
     match /users/{uid} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
