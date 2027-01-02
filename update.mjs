@@ -1,4 +1,5 @@
 // 每天自動執行：抓取最新資料，產生 data.json。任何一步失敗就停止，網站會保留前一天的版本。
+import { makeReader } from './readings.mjs';
 import fs from 'node:fs';
 import * as OpenCC from 'opencc-js';
 import { build, stripSeason, linkTargets, videosIn, addExtra } from './build.mjs';
@@ -83,7 +84,17 @@ async function getChinese(pages) {
     await wait(400);
   }
   for (const p in link) zh[p] = tw[link[p]];
-  return { zh, link };
+  // 日文維基把原作和動畫寫在同一頁時，找找看中文維基有沒有獨立的動畫條目
+  const Q = [], anime = {}, movie = {}; for (const p in link) if (!/アニメ/.test(p) && !/[動动][畫画]/.test(link[p])) for (const x of [' (動畫)', ' (電視動畫)', '動畫版', ' (動畫電影)']) Q.push([link[p].replace(/ \([^()]*\)$/, '') + x, p, x]);
+  for (let i = 0; i < Q.length; i += 50) {
+    const c = Q.slice(i, i + 50), j = await ask('https://zh.wikipedia.org/w/api.php?' + new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', maxlag: '5', prop: 'langlinks', lllang: 'ja', lllimit: '500', redirects: '1', converttitles: '1', titles: c.map(x => x[0]).join('|') })), to = {}, by = {};
+    for (const r of [...(j.query?.normalized || []), ...(j.query?.converted || []), ...(j.query?.redirects || [])]) to[r.from] = r.to;
+    for (const p of j.query?.pages || []) if (!p.missing) by[p.title] = p;
+    for (const [t, p, x] of c) { let y = t; for (let k = 0; k < 4 && to[y]; k++) y = to[y]; const g = by[y]; if (!g || y === link[p] || g.title === link[p]) continue; const o = x === ' (動畫電影)' ? movie : anime; o[p] ||= [g.title, g.langlinks?.[0]?.title || '']; }
+    await wait(300);
+  }
+  log('獨立的中文動畫條目', Object.keys(anime).length + Object.keys(movie).length);
+  return { zh, link, anime, movie };
 }
 /* YouTube oEmbed：影片標題與頻道，用來判斷版本和能不能嵌入。每天只查新的影片，舊的約每月重查一次 */
 async function getVideoMeta(ids, old) {
@@ -148,14 +159,15 @@ const themes = await getThemes(); addExtra(themes, { yt }, JSON.parse(fs.readFil
 const block = [...first, ...await getBlocked(themes, new Set([...first, ...prev.anime.map(a => a[10])]))]; log('排除', block.length);
 const { lab, base, titles } = await getWikidata(); log('Wikidata', Object.keys(lab).length);
 const wiki = await getWiki(themes, lab); log('維基頁面', Object.keys(wiki.pages).length);
-({ zh: wiki.zh, link: wiki.zhPage } = await getChinese(wiki.pages)); log('中文名', Object.keys(wiki.zh).length);
+({ zh: wiki.zh, link: wiki.zhPage, anime: wiki.zhAnime, movie: wiki.zhMovie } = await getChinese(wiki.pages)); log('中文名', Object.keys(wiki.zh).length);
 const video = await getVideos(wiki); log('影片條目', Object.keys(video.mv).length);
 const ost = await getOst(); log('OST', Object.values(ost).flat().length);
 const names = JSON.parse(fs.readFileSync('zh-names.json'));
-const make = () => build({ names, themes, wd: { lab, base, titles, block, ost }, wiki, video, toTW: OpenCC.Converter({ from: 'cn', to: 'twp' }), date: new Date().toISOString() });
+const reader = await makeReader(), titleFix = JSON.parse(fs.readFileSync('title-fixes.json'));
+const make = () => build({ reader, titleFix, names, themes, wd: { lab, base, titles, block, ost }, wiki, video, toTW: OpenCC.Converter({ from: 'cn', to: 'twp' }), date: new Date().toISOString() });
 const old = fs.existsSync('video-meta.json') ? JSON.parse(fs.readFileSync('video-meta.json')) : {};
 video.meta = await getVideoMeta(make().candidates, old); log('影片', Object.keys(video.meta).length);
-const data = make(); delete data.candidates; log('可播放', data.stats.video);
+const data = make(); log('羅馬字改回日文歌名', data.fixes.length); delete data.candidates; delete data.fixes; log('可播放', data.stats.video);
 const count = d => d.songs.reduce((c, s) => (c[s[2]]++, c), [0, 0, 0, 0]), a = count(prev), b = count(data);
 log('OP／ED／劇中歌／OST', b.join('／') + '（上次 ' + a.join('／') + '）');
 // 某一類突然少了兩成以上，多半是來源出錯，不要覆蓋

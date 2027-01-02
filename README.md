@@ -21,6 +21,8 @@
 | `video-meta.json` | YouTube 影片標題，用來判斷完整版或短版 |
 | `update.mjs`、`extract.mjs`、`build.mjs` | 抓取與整理資料 |
 | `bili-videos.json` | 可直接播放的 Bilibili 影片。`id` 歌曲代號、`bv` 影片編號、`sec` 片長秒數（自動換歌用）、`ver` 版本（f 完整版、m MV、t 短版、l 現場）。只放官方帳號上傳、台灣能播的影片 |
+| `readings.mjs` | 日文歌名的讀音比對（羅馬字改回日文歌名） |
+| `title-fixes.json` | 人工指定歌名，格式「羅馬字歌名｜日文作品名」，留空白代表不要改 |
 | `extra-songs.json` | 人工補充的作品與歌曲，資料來源沒收錄的寫在這裡 |
 | `firebase-config.js` | Google 登入的設定，填好後登入按鈕才會出現 |
 | `firestore.rules` | 雲端資料的安全規則，貼到 Firebase 使用 |

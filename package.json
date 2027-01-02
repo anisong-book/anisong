@@ -1,1 +1,1 @@
-{ "name": "anisong-site", "private": true, "type": "module", "scripts": { "update": "node update.mjs" }, "dependencies": { "opencc-js": "1.4.2" } }
+{"name": "anisong-site", "private": true, "type": "module", "scripts": {"update": "node update.mjs"}, "dependencies": {"opencc-js": "1.4.2", "kuromoji": "0.1.2"}}
