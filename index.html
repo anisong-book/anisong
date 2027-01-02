@@ -64,6 +64,7 @@ main.in{margin:0;max-width:none;padding-inline:26px}header .in,footer .in{max-wi
 <section id="panel" aria-label="篩選條件"><div class="in" id="filters"></div></section>
 <style>
 main{padding:18px 16px 60px}
+#ow{position:relative}.bar .br{flex-basis:100%;height:0}.bar>button,.bar>div[role=group] button{padding-inline:11px}.bar #sort{padding-inline:12px 4px}#views{margin-inline-start:auto}@media(max-width:640px){#views{margin-inline-start:0}}#b-opt[aria-expanded=true]{background:var(--on);border-color:var(--ink)}#opt{position:absolute;top:calc(100% + 6px);right:0;z-index:6;width:min(310px,calc(100vw - 32px));background:var(--bg);border:1.5px solid var(--ink);border-radius:12px;box-shadow:0 10px 34px #0006;padding:6px 16px 14px}#opt[hidden]{display:none}#opt>*{display:block;padding:10px 0;border-bottom:1px solid var(--line)}#opt>:last-child{border:0;padding-bottom:0}#opt label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px}#opt div button{width:100%}#opt .hint{margin:6px 0 0;font-size:13px;line-height:1.5}#o-net:has([hidden]){display:none}
 .bar{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.set{display:flex;align-items:center;gap:7px;font-size:15px;color:var(--dim)}.set select{color:var(--ink)}.bar strong{font-size:22px;flex:1 1 170px}
 #active{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}#active button{min-height:38px;font-size:14px;border-radius:20px;background:var(--on);border-color:transparent}
 #list{list-style:none;margin:0;padding:0}
@@ -111,12 +112,19 @@ footer{border-top:1px solid var(--line);padding:20px 16px;color:var(--dim);font-
 @media(max-width:760px){#list.list li{grid-template-columns:76px minmax(0,1fr)}#list.mini li{grid-template-columns:54px minmax(0,1fr)}#list.list .act,#list.mini .act{grid-column:2}.picking #list.list li{grid-template-columns:30px 76px minmax(0,1fr)}.picking #list.mini li{grid-template-columns:30px 54px minmax(0,1fr)}.picking #list.list .act,.picking #list.mini .act{grid-column:3}.cv{align-self:start}#pick{bottom:calc(var(--ph,0px) + 12px);right:16px}#player{inset-inline:8px;width:auto;bottom:8px}#screen{max-height:32vh;width:100%}#lib{inset-inline:8px;width:auto}}
 </style>
 <main class="in">
-<div class="bar"><strong id="count"></strong><div id="views" role="group" aria-label="檢視方式"></div><button id="rand">隨機播放</button><button id="sel" aria-pressed="false">選取歌曲</button>
-<label class="set">作品名稱 <select id="names"></select></label>
-<label class="set">播放來源 <select id="from"><option value="y">YouTube 為主</option><option value="b">Bilibili 為主</option></select></label>
+<div class="bar"><strong id="count"></strong>
+<div id="ow"><button id="b-opt" aria-expanded="false" aria-controls="opt">設定</button>
+<div id="opt" role="group" aria-label="設定" hidden>
+<label>作品名稱<select id="names"></select></label>
+<label>播放來源<select id="from"><option value="y">YouTube 為主</option><option value="b">Bilibili 為主</option></select></label>
+<div id="o-net"><button id="b-net" aria-pressed="false" hidden></button><p class="hint">開啟後，沒有官方影片的版本會改用網友設定的連結播放。</p></div>
+<div><button id="sel" aria-pressed="false">選取歌曲</button><p class="hint">一次勾選多首，加入播放列表或存成歌單。</p></div>
+</div></div>
+<i class="br"></i>
 <div id="vm" role="group" aria-label="只顯示哪種版本"><button data-v="a">全部</button><button data-v="f">完整版</button><button data-v="t">TV 版</button></div>
-<button id="b-net" aria-pressed="false" title="沒有官方影片的版本，改用其他網友設定的連結播放" hidden></button>
-<label class="set">排序 <select id="sort" aria-label="排序方式"><option value="new">年份：新到舊</option><option value="old">年份：舊到新</option><option value="song">歌名</option><option value="anime">動畫名稱</option><option value="artist">歌手</option></select></label></div>
+<button id="rand">隨機播放</button>
+<select id="sort" aria-label="排序方式"><option value="new">年份：新到舊</option><option value="old">年份：舊到新</option><option value="song">依歌名</option><option value="anime">依動畫名稱</option><option value="artist">依歌手</option></select>
+<div id="views" role="group" aria-label="檢視方式"></div></div>
 <div id="active"></div>
 <p id="near" class="hint" role="status" hidden></p>
 <ol id="list"></ol>
@@ -932,6 +940,7 @@ function bind(){
  $('q').oninput=()=>{S.q=$('q').value.trim();if(pg!=='songs')page('songs');later(()=>{render();countFind()})};
  $('names').innerHTML=Object.entries(NAMES).map(([k,t])=>`<option value="${k}">${t}</option>`).join('');$('names').value=nameMode;
  $('names').onchange=()=>{nameMode=$('names').value;try{localStorage.setItem('nameMode',nameMode)}catch{}cloud?.push();libDraw();if(pg==='rank')rankDraw();if(pg==='share')shareDraw();S.sort==='anime'?render(true):draw()};
+ {const o=$('opt'),b=$('b-opt'),set=v=>{o.hidden=!v;b.setAttribute('aria-expanded',v);if(v){o.style.right='0';const x=o.getBoundingClientRect().left;if(x<12)o.style.right=x-12+'px'}};b.onclick=()=>set(o.hidden);document.addEventListener('pointerdown',e=>{if(!o.hidden&&!$('ow').contains(e.target))set(false)});addEventListener('keydown',e=>{if(e.key==='Escape'&&!o.hidden&&!document.querySelector('dialog[open]')){set(false);b.focus()}});$('sel').addEventListener('click',()=>set(false))}
  $('sort').onchange=()=>{S.sort=$('sort').value;render()};
  $('more').onclick=()=>{shown+=STEP;draw()};
  $('filters').addEventListener('change',e=>{const i=e.target;if(i.type!=='checkbox')return;if(i.id==='all')S.all=i.checked;else if(i.dataset.dec)setDec(i.dataset.dec,i.checked);else S[i.dataset.k][i.checked?'add':'delete'](i.value);render();const m=document.querySelector('main');if(innerWidth>=1000&&m.getBoundingClientRect().top<-40)m.scrollIntoView()});
