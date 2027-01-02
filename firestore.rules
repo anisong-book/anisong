@@ -30,6 +30,40 @@ service cloud.firestore {
       allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st']);
     }
 
+    // 留言板：任何人都能看；登入後才能留言，每分鐘最多 1 則、每天最多 20 則
+    match /board/{id} {
+      function okText(d) {
+        return d.keys().hasOnly(['uid', 'by', 'text', 'at', 'rep', 'boss'])
+          && d.uid == request.auth.uid && d.at == request.time && d.rep == []
+          && d.by is string && d.by.size() > 0 && d.by.size() <= 20
+          && d.text is string && d.text.size() > 0 && d.text.size() <= 200
+          && !(d.by + ' ' + d.text).lower().matches('(?s).*(https?:|www[.]|[.](com|net|org|tw|cc|xyz|top|shop|info|io)([^a-z]|$)).*');
+      }
+      allow get: if true;
+      allow list: if request.query.limit <= 20;
+      allow create: if request.auth != null && id.size() <= 60 && okText(request.resource.data)
+        && getAfter(/databases/$(database)/documents/limits/$(request.auth.uid)).data.at == request.time
+        && ((!('boss' in request.resource.data) && !request.resource.data.by.matches('.*(站長|管理員).*')) || isAdmin());
+      allow update: if request.auth != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rep'])
+        && ((request.resource.data.rep.size() == resource.data.rep.size() + 1
+            && request.resource.data.rep.toSet().difference(resource.data.rep.toSet()).hasOnly([request.auth.uid]))
+          || (request.resource.data.rep == [] && isAdmin()));
+      allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+    // 留言次數：只記最後留言時間和當天則數
+    match /limits/{uid} {
+      function mine() { return request.auth != null && request.auth.uid == uid; }
+      function valid() { return request.resource.data.keys().hasOnly(['at', 'n']) && request.resource.data.at == request.time; }
+      function rested() { return request.time > resource.data.at + duration.value(60, 's'); }
+      allow get: if mine();
+      allow create: if mine() && valid() && request.resource.data.n == 1;
+      allow update: if mine() && valid() && rested()
+        && ((resource.data.at.date() == request.time.date() && request.resource.data.n == resource.data.n + 1 && request.resource.data.n <= 20)
+          || (resource.data.at.date() != request.time.date() && request.resource.data.n == 1));
+      allow delete: if mine() && rested();
+    }
+
     // 個人資料：每個人只能讀寫自己的
     match /users/{uid} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
