@@ -108,7 +108,7 @@ export function videoClass(title, author = '') {
   if (/short|ショート|tv ?(size|サイズ|ver|edit)|ノンクレジット|ノンテロップ|creditless|\bNC ?(OP|ED)|第?\d+話|(OP|ED|オープニング|エンディング)(主題歌)?(映像|ムービー|アニメ)|(opening|ending) (movie|video|animation)|youtube edit|ワンコーラス|視聴|試聴|1番|挿入歌ver/i.test(t)) return 't';
   if (/\bfull\b|フル(サイズ|コーラス|バージョン|ver|尺)|完全版/i.test(t)) return 'f';
   if (/music ?video|(^|[^a-z])MV([^a-z]|$)|ミュージック・?ビデオ|music clip|official video|lyric|リリックビデオ|ビデオクリップ/i.test(t)) return 'm';
-  if (/(?<!love )\blive\b|(?<!ラブ)ライブ(?!!|！)|FIRST TAKE|コンサート|tour\b/i.test(t.replace(/love ?live|ラブライブ/gi, '')) || author === 'THE FIRST TAKE') return 'l';
+  if (/(?<!love )\blive\b|(?<!ラブ)ライブ(?!!|！)|FIRST TAKE|コンサート|tour\b|公演|festival|フェス(?!タ)|zepp|武道館|singalong|ROCK BONDZ|from \d{4}|from NHK|at the budokan/i.test(t.replace(/love ?live|ラブライブ/gi, '')) || author === 'THE FIRST TAKE') return 'l';
   return / - Topic$/.test(author) ? 'f' : 'u';
 }
 const RANK = 'fmutl';

@@ -32,15 +32,17 @@ async function details(ids) {
   return { meta, ch };
 }
 /* 影片標題 → 歌曲：歌名要完全出現，而且歌手或作品也要對得上 */
+// 不是原曲本身：卡拉 OK、翻唱、舞蹈、片段、改編、歌迷頻道
+const SKIP = /karaoke|歌ってみた|歌います|歌おう|歌う会|digest|ダイジェスト|お手本|振り?付|relay dance|dance ?(?:practice|video|movie|ver|cover)|ダンス(?:動画|ver|プラクティス|レッスン)|踊って|講座|レッスン|弾き語り|演奏してみた|ピアノ(?:ver|アレンジ)|piano ver|full album|再生リスト|#shorts|全曲|視聴|試聴|trailer|teaser|reaction|off vocal|\binst\b|featuring [「"]|arrange|アレンジ|反転|解禁|発売|リリース(?:決定|記念)|メッセージ動画|コメント|特番|ラジオ|生配信|配信(?:中|開始)|告知|紹介/i, FAN = /fan ?channel|ファン(?:チャンネル|クラブ)|切り抜き|clips?$/i;
 export function makeMatcher(data) {
   const key = new Map(), P = data.people, strip = t => String(t).normalize('NFKC').replace(/[(（\[【〈<~〜][^()（）\[\]【】〈〉<>~〜]*[)）\]】〉>~〜]/g, ' ');
   data.songs.forEach((s, i) => { if (s[2] === 3 || s[4] === '專輯') return; for (const k of new Set([s[5], s[6]].filter(Boolean).flatMap(t => [norm(t), norm(strip(t))]))) if (k.length > 1 || CJK.test(k)) (key.get(k) || key.set(k, []).get(k)).push(i); });
   const who = s => s[7].flatMap(i => P[i]).flatMap(n => [n, ...String(n).split(/[（()）]|CV[.:：]?|feat\.?|starring| from /i)]).map(norm).filter(n => n.length > 1);
   const by = new Map(data.songs.map(s => [s[0], s])), works = new Set(data.anime.flatMap(a => [a[0], a[2]]).map(norm).filter(Boolean));
   return (title, channel) => {
-    if (NOT.test(title) || /#shorts|ライブ映像ダイジェスト|全曲|メドレー|視聴|試聴|trailer|teaser|ver\.?\s*予告|reaction|off vocal|inst\b/i.test(title) || videoClass(title, channel) === 'n') return [];
+    if (NOT.test(title) || SKIP.test(title.normalize('NFKC')) || FAN.test(channel) || videoClass(title, channel) === 'n') return [];
     const T = title.normalize('NFKC'), N = norm(T + '|' + channel), c = new Set([T, strip(T), ...[...T.matchAll(/[「『“"]([^「」『』“”"]+)[」』”"]/g)].map(m => m[1]), ...T.split(/\s+[-–—―|｜:：]\s+|[\/／|｜【】\[\]「」『』“”"]|\s[-–—]|\s{2,}|(?:official|music|lyric|オフィシャル|ミュージック)\s*(?:music\s*)?(?:video|audio|mv|ビデオ)/i)].flatMap(x => [norm(x), norm(strip(x || ''))]).filter(Boolean)), res = new Set();
-    for (const k of c) for (const i of key.get(k) || []) { const s = data.songs[i], a = data.anime[s[1]] || [], w = who(s), singer = w.some(n => N.includes(n)), work = [a[0], a[2], a[1], stripSeason(a[0] || '')].map(norm).some(n => n.length > 2 && n !== k && N.includes(n)); if (singer || work && (!s[7].length || k.length > 3 && !w.length)) res.add(s[0]); else if (work && k.length > 2 && /op|ed|オープニング|エンディング|主題歌|ノンクレジット|挿入歌|opening|ending/i.test(T)) res.add(s[0]); }
+    for (const k of c) for (const i of key.get(k) || []) { const s = data.songs[i], a = data.anime[s[1]] || [], w = who(s), singer = w.some(n => N.includes(n)), work = [a[0], a[2], a[1], stripSeason(a[0] || '')].map(norm).some(n => n.length > 2 && n !== k && N.includes(n)); if (singer || work && (!s[7].length || k.length > 3 && !w.length)) res.add(s[0]); else if (work && k.length > 2 && ![a[0], a[2]].some(w => norm(w).includes(k)) && /op|ed|オープニング|エンディング|主題歌|ノンクレジット|挿入歌|opening|ending/i.test(T)) res.add(s[0]); }
     if (res.size < 2) return [...res];
     // 同時對到好幾個歌名時：整句相符的優先；歌名剛好是作品名或歌手名的不算
     let l = [...res].map(x => by.get(x)); const full = l.filter(s => [s[5], s[6]].some(t => t && (norm(t) === norm(T) || norm(T).includes(norm(t)) && norm(t) !== norm(strip(t))))); if (full.length && new Set(l.map(s => norm(strip(s[5])))).size === 1) l = full;
@@ -61,10 +63,12 @@ export async function fromYouTube(data, known, wikidata) {
   const d0 = await details([...new Set([...known, ...Object.keys(st.hit)])]), meta = d0.meta; if (Object.keys(meta).length) st.ok = DAY;
   const singers = new Set(data.songs.flatMap(s => s[7]).flatMap(i => data.people[i]).map(norm).filter(n => n.length > 1)), K = new Set(known);
   for (const [id, [c, n]] of Object.entries(d0.ch)) if (K.has(id) && (singers.has(norm(n)) || /公式|official|オフィシャル|アニメ|anime|レコード|records|channel|チャンネル|vevo|ミュージック|music ?(japan|entertainment)|\bch\.?$| - Topic$/i.test(n))) st.ch[c] ??= [0, 0];
-  for (const v of Object.keys(st.hit)) if (typeof meta[v] === 'number') delete st.hit[v];
+  // 規則改進後，已採用的影片也重新比對
+  for (const v of Object.keys(st.hit)) { if (typeof meta[v] === 'number') delete st.hit[v]; else if (meta[v]) { const l = match(meta[v][0], meta[v][1]); if (l.length) st.hit[v] = l; else delete st.hit[v]; } }
   // 2. Wikidata 登記的歌手頻道，每 30 天更新
   if (wikidata && !(DAY - (st.wd || 0) < 30)) { try { for (const c of await wikidata()) st.ch[c] ??= [0, 0]; st.wd = DAY; } catch (e) { console.log('Wikidata 頻道查詢失敗，明天再試', e.message); } }
   // 3. 搜尋還沒有官方頻道、缺最多影片的歌手
+  const RULE = 2; if (st.rule !== RULE) { st.rule = RULE; for (const c in st.ch) st.ch[c] = [0, 0]; } // 規則改版時重讀所有頻道
   const has = new Set(Object.values(st.hit).flat()); for (const s of data.songs) if (s[14]) has.add(s[0]);
   let first = new Set(); try { first = new Set(JSON.parse(fs.readFileSync('yt-priority.json'))); } catch {}
   const need = new Map(); for (const s of data.songs) if (s[2] < 3 && !s[4] && !has.has(s[0])) for (const i of s[7].slice(0, 2)) { const o = need.get(i) || need.set(i, { n: 0, s }).get(i); o.n += (s[2] < 2 ? 1 : .4) * (first.has(data.anime[s[1]]?.[0]) ? 50 : 1); if ((s[13] || data.anime[s[1]]?.[4] || 0) > (o.s[13] || data.anime[o.s[1]]?.[4] || 0)) o.s = s; }

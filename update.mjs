@@ -173,7 +173,7 @@ const draft = make(); let yt2 = { extra: {}, meta: {}, on: false };
 // Wikidata 上登記的官方 YouTube 頻道（P2397），只查本站出現的歌手
 const artistChannels = async () => {
   const used = new Set(draft.songs.flatMap(s => s[2] < 3 ? s[7] : [])), names = [...used].map(i => draft.people[i][0].replace(/["\\\n]/g, '')).filter(n => n.length > 1), out = new Set();
-  for (let i = 0; i < names.length; i += 150) { const j = await ask('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(`SELECT DISTINCT ?c WHERE{VALUES ?n{${names.slice(i, i + 150).map(n => `"${n}"@ja`).join(' ')}} ?i rdfs:label ?n; wdt:P2397 ?c.}`), { pause: 15000, tries: 3 }); for (const b of j.results.bindings) out.add(b.c.value); await wait(1000); }
+  for (let i = 0; i < names.length; i += 45) { const j = await ask('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(`SELECT DISTINCT ?c WHERE{VALUES ?n{${names.slice(i, i + 45).map(n => `"${n}"@ja`).join(' ')}} ?i rdfs:label ?n; wdt:P2397 ?c.}`), { pause: 15000, tries: 3 }); for (const b of j.results.bindings) out.add(b.c.value); await wait(600); }
   return out;
 };
 try { yt2 = await fromYouTube(draft, draft.candidates, artistChannels); } catch (e) { console.log('YouTube 補影片失敗，沿用原本的影片', e.message); }
