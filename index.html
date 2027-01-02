@@ -205,7 +205,7 @@ function prepare(){
   {k:'au',t:'觀眾取向',opts:G.slice(au0),get:r=>r.x.au,more:1},
   {k:'ar',t:'歌手',people:1,get:r=>r.ar,more:1},{k:'co',t:'作曲',people:1,get:r=>r.co,more:1},{k:'ly',t:'作詞',people:1,get:r=>r.ly,more:1},{k:'am',t:'編曲',people:1,get:r=>r.am,more:1},
   {k:'vv',t:'播放版本',opts:Object.entries(VER),get:r=>[VC(r)]},
-  {k:'mk',t:'其他',opts:[['pick','站長推薦'],['fav','我的收藏'],['hist','播放過'],['new','還沒播過'],['bi','可用 Bilibili 播放'],['un','非官方影片（!）'],['who','已有歌手資料'],['zh','有中文作品名'],['noalb','不含專輯']],get:r=>[picks.has(r.id)&&'pick',favs.has(r.id)&&'fav',played.has(r.id)?'hist':has(r)&&'new',r.b&&'bi',r.un&&'un',r.ar.length&&'who',r.x.zh&&'zh',r.gr!=='專輯'&&r.ty!==3&&'noalb'],allof:1}
+  {k:'mk',t:'其他',opts:[['pick','站長推薦'],['fav','我的收藏'],['hist','播放過'],['new','還沒播過'],['bi','可用 Bilibili 播放'],['un','非官方影片（!）'],['who','已有歌手資料'],['zh','有中文作品名'],['noalb','不含專輯']],get:r=>[picks.has(r.id)&&'pick',favs.has(r.id)&&'fav',played.has(r.id)?'hist':has(r)&&'new',r.b&&'bi',r.un&&'un',r.ar.length&&'who',(r.x.zh||/[\u4e00-\u9fff]/.test(r.x.a)&&!/[\u3040-\u30ff]/.test(r.x.a))&&'zh',r.gr!=='專輯'&&r.ty!==3&&'noalb'],allof:1}
  ];
  for(const g of GROUPS)S[g.k]=new Set();
 }

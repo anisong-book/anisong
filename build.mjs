@@ -14,19 +14,27 @@ const INS = /挿入歌|劇中歌/;
 // 讀出「歌 -」「作曲 -」等欄位
 function credits(text) {
   const out = { p: [], c: [], l: [], m: [] };
-  const key = { 作詞: 'l', 作曲: 'c', 編曲: 'm', 歌: 'p', 唄: 'p', うた: 'p', 歌唱: 'p', アーティスト: 'p', ボーカル: 'p', Vocal: 'p', vocal: 'p' };
-  const re = /((?:作詞|作曲|編曲|歌唱|歌|唄|うた|アーティスト|ボーカル|[Vv]ocal)(?:[・、,／/&＆と](?:作詞|作曲|編曲|歌唱|歌|唄|うた))*)\s*(?:[-－–—―‐:：=＝]|は(?=[^、。]{1,25}$))\s*/g;
+  const key = { 歌唱者: 'p', 歌手: 'p', 作詞: 'l', 作曲: 'c', 編曲: 'm', 歌: 'p', 唄: 'p', うた: 'p', 歌唱: 'p', アーティスト: 'p', ボーカル: 'p', Vocal: 'p', vocal: 'p' };
+  const re = /((?:作詞|作曲|編曲|歌唱者|歌唱|歌手|歌|唄|うた|アーティスト|ボーカル|[Vv]ocal)(?:[・、,／/&＆と](?:作詞|作曲|編曲|歌唱|歌|唄|うた|演奏|コーラス))*|(?:補作詞|作詞補佐?|日本語詞|訳詞|英語?詞|作曲補佐|弦編曲|(?:ストリングス?|ブラス|コーラス|ホーン|管弦?)\s*(?:編曲|アレンジ)|ナレーション|レーベル|発売元?|販売元?|プロデュース|演奏|コーラス|ラップ|振付))\s*(?:[-－–—―‐:：=＝]|は(?=[^、。]{1,25}(?:$|[、。])))\s*/g;
   const hit = [...text.matchAll(re)].filter(m => !/[ぁ-んァ-ヶ一-龠]$/.test(text.slice(0, m.index)) || /[）)」』、。]$/.test(text.slice(0, m.index)));
   hit.forEach((m, i) => {
     let v = text.slice(m.index + m[0].length, hit[i + 1]?.index ?? text.length);
     v = v.replace(/[（(]第[^）)]*話[^）)]*[）)]/g, '').replace(/\s*[\/／、,|｜）)]\s*$/, '').split(/。|※|「/)[0].trim();
     v = v.replace(/、?\s*(?:歌|演奏|コーラス)[・、]?(?:演奏|コーラス)?\s*[-－:：].*$/, '');
     const o = (v.match(/[（(]/g) || []).length - (v.match(/[）)]/g) || []).length; if (o > 0) v += /（/.test(v) ? '）' : ')'; else if (o < 0) v = v.replace(/[）)]$/, '');
+    if (v.length > 70) v = v.replace(/[（(][^（）()]{20,}[)）]?/g, '').trim();
     if (!v || v.length > 70) return;
     const names = v.split(/(?:\s*[、，]\s*|\s+[&＆]\s+|\s*[\/／]\s*)(?![^（(]*[）)])/).map(x => x.trim()).filter(x => x && x.length < 50 && !/^(同上|不明|なし)$/.test(x));
     for (const k of m[1].split(/[・、,／\/&＆と]/)) if (key[k]) out[key[k]].push(...names);
   });
   return out;
+}
+// 人名清理：去掉集數、職稱等附註，丟掉不是人名的內容
+export function cleanName(n) {
+  n = n.replace(/\[\[|\]\]/g, '').replace(/[（(][^（）()]*(?:話|表記|紹介|使用|放送|まで|以降|編曲|発売|クレジット|名義|未発売|収録)[^（）()]*[)）]/g, '').replace(/※.*$/, '');
+  for (let i = 0; i < 3; i++) n = n.replace(/^\s*(?:手話作詞|作詞作曲|作編曲|編曲者|編曲補|原詩|台詞|英語?訳?詞|(?:木管|金管|管弦|弦)編曲|[補弦]?作詞(?:補佐?)?|作曲(?:補佐)?|[補弦]?編曲|アレンジ|Cho(?:rus)?\.?(?=\s*[-－:])|Guitar(?=\s*[-－:])|補作詞|歌唱者?|歌手|(?:オリジナル)?アーティスト|日本語詞|訳詞|プロデュース|(?:ストリングス?|ブラス|コーラス|ホーン)\s*(?:編曲|アレンジ)|コーラス|ボーカル|演奏)(?:\s*[・･&＆\/／]\s*(?:補?作詞|作曲|編曲|プロデュース))*(?:\s*[-－–—:：・･]\s*|\s+|は(?=.{2,}))/, '');
+  n = n.replace(/^[\s\-－–—:：・･、]+|[\s\-－–—:：・･、]+$/g, '').trim();
+  return /^(?:ナレーション|レーベル|発売|販売|挿入話|colspan|rowspan|style)|^第?\d+話|^第\d+(?:期|話).*(?:使用|は)|^(?:作詞|作曲|編曲|歌|唄|同上|不明|なし|共に|同)+$|^(?:作詞|作曲|編曲)[・･]|^『.{8,}』|^(?:挿入|第.{1,6}[話期]|ラップ詞|歌は|歌唱メンバー|フィーチャリングアーティスト)|(?:では|として|で使用|が担当|も加わる|参加する)$|[{}|<>]{1}(?!.*[{}|<>].*ライト)|=\s*"/.test(n) ? '' : n;
 }
 const lead = l => l.match(/^[;:*#]*/)[0].length;
 const ALL = /挿入歌|劇中歌|オープニング|エンディング|主題歌|イメージソング|テーマソング|キャラクターソング|劇伴|BGM|^OP|^ED|スタッフ|キャスト|音楽集|サウンドトラック|ゲーム|ドラマCD/;
@@ -89,7 +97,7 @@ export function looseTitles(ex) {
     for (const l of L) {
       if (/^=/.test(l)) { head = plain(l.replace(/=+/g, '')); cur = null; continue; }
       const ruby = l.replace(/\{\{(?:ruby|読み仮名|読み仮名 ruby不使用|Vanchor)\|[^|{}]*\|([^|{}]*)[^{}]*\}\}/gi, '$1'), body = plain(l), rb = plain(ruby), m = [...body.matchAll(/「([^「」]{1,50})」/g)], r = [...rb.matchAll(/「([^「」]{1,50})」/g)];
-      if (!m.length) { if (/^[;*#:]*\s*(?:第.{1,6}[期部]|オープニング|エンディング|OP|ED)/.test(body) && body.length < 30) { head = body; cur = null; } else if (cur) cur.forEach(c => c.txt += ' ' + body); continue; }
+      if (!m.length) { if (/^[;*#:]*\s*(?:第.{1,6}[期部]|オープニング|エンディング|OP|ED)/.test(body) && body.length < 30 && !/作詞|作曲|編曲|。|歌\s*[-－:：は]/.test(body)) { head = body; cur = null; } else if (cur) cur.forEach(c => c.txt += ' ' + body); continue; }
       const start = /^[;:*#\s]*[^「]{0,24}「/.test(body); const now = m.map((x, i) => ({ t: x[1].trim(), yomi: r.length === m.length && r[i][1] !== x[1] ? r[i][1] : body.slice(x.index + x[0].length).match(/^[（(]([ぁ-ゖァ-ヶー・\s]{2,40})[）)]/)?.[1] || '', txt: head + ' ' + body }));
       out.push(...now); if (start && m.length === 1) cur = now; else if (start) cur = null;
     }
@@ -217,7 +225,7 @@ export function build({ names = { title: {}, sub: {} }, themes, wd, wiki, video 
   const byDict = jp => { const J = (jp || '').normalize('NFKC').trim(); if (over[norm(J)]) return over[norm(J)]; for (const [k, v] of bases) { const r = J.length > k.length && joinZh(J, k, v, subs); if (r) return r; } return ''; };
   const subs = Object.fromEntries(Object.entries(names.sub).map(([k, v]) => [norm(k), v]));
   const block = new Set(wd.block), animes = [], songs = [], people = [], pid = new Map();
-  const P = (n, r = '') => { n = n.trim(); const k = norm(n); if (!k) return -1; if (!pid.has(k)) { pid.set(k, people.length); people.push([n, r]); } const i = pid.get(k); if (r && !people[i][1]) people[i][1] = r; return i; };
+  const P = (n, r = '') => { n = cleanName(n); const k = norm(n); if (!k) return -1; if (!pid.has(k)) { pid.set(k, people.length); people.push([n, r]); } const i = pid.get(k); if (r && !people[i][1]) people[i][1] = r; return i; };
   const PP = l => uniq(l.map(x => Array.isArray(x) ? P(x[0], x[1]) + 1 : P(x) + 1)).map(i => i - 1);
   const go = t => { for (let i = 0; i < 4 && wiki.redir[t]; i++) t = wiki.redir[t]; return wiki.pages[t] ? t : ''; };
   const byPage = new Map(), bad = [];
@@ -355,6 +363,20 @@ export function build({ names = { title: {}, sub: {} }, themes, wd, wiki, video 
     const known = new Map(); for (const s of songs) if (s[6] && CJK.test(s[5]) && s[7].length) known.set(s[7].join() + '|' + flat(s[6]), s[5]);
     for (const s of songs) if (!s[6] && !CJK.test(s[5]) && s[7].length && s[0][0] === 't') { const k = known.get(s[7].join() + '|' + flat(s[5])); if (k && flat(s[5]).length > 3) { s[6] = s[5]; s[5] = k; named++; fixes.push([s[6], k, 1, 1, 1, 2, animes[s[1]].jp]); } }
   }
+  // 沒有歌手或作曲的歌：歌名在作品條目裡找得到時，讀後面寫的「歌 - 」「作曲 - 」
+  let sung = 0; if (reader) {
+    const of = new Map(); for (const [pg, l] of byPage) for (const x of l) (of.get(x) || of.set(x, []).get(x)).push(pg);
+    const cache = new Map(), list = pg => cache.get(pg) || cache.set(pg, looseTitles(wiki.pages[pg].ex).map(c => { const i = c.txt.indexOf('「' + c.t + '」'), tail = (i < 0 ? c.txt : c.txt.slice(i + c.t.length + 2)).slice(0, 320).replace(/(作詞|作曲|編曲|歌唱者?|歌手|歌|唄|うた|アーティスト|ボーカル)\s+[:：]\s*/g, '$1：').replace(/(?:^|\s)[;:*#]{1,5}\s*/g, ' 。 '), r = credits(tail.replace(/。(?=(?:作詞|作曲|編曲|歌))/g, ' / ')); if (!r.p.length) { const m = tail.match(/^[\s。]*(?:[（(][^）)]*[）)])?[\s。]*(?:歌手は)?([^。「」、：:]{2,40}?)(?:による|が歌う|が歌唱|の歌唱)/); if (m && !/^(?:本作|同|劇中|作中|アニメ|テレビ|第)/.test(m[1])) r.p = [m[1]]; } return { ...c, r, k: norm(c.t) }; }).filter(c => c.r.p.length || c.r.c.length)).get(pg);
+    const good = l => l.map(n => n.replace(/&#\d+;/g, '').replace(/による.*$|の(?:作詞|作曲|編曲|音楽|歌唱|楽曲).*$|(?:作詞|作曲|編曲).*$/, '').replace(/[（(].{28,}$/, '').trim()).filter(n => n.length < 45 && !/である|した|され|いる|ため|では|により|によって|として|について|上記|話数|または|が(?:参加|担当|歌)|メンバーは|[詞曲歌]は|収録|使用|のうち|通り|劇中|まで|以降|兼任|および|も加わる|バージョン$|[。？?]$|^[をはがにのでと*＊]|^\d+$|^第\d/.test(n));
+    for (const s of songs) {
+      if (s[2] === 3 || s[7].length && s[9].length) continue; const x = animes[s[1]], own = of.get(x) || [], kin = uniq(x.a.sr.flatMap(k => ser[k]).flatMap(z => of.get(z) || [])).filter(p => !own.includes(p)).slice(0, 12), K = [s[5], s[6]].filter(Boolean).map(norm);
+      let hit = null; for (const L of [own, kin]) { const C = L.flatMap(list); hit = C.find(c => K.includes(c.k) && c.r.p.length) || C.find(c => K.includes(c.k)) || (s[6] || CJK.test(s[5]) ? null : C.find(c => c.r.p.length && norm(s[5]).length > 5 && reader.same(c.t, s[5]).full >= .95)); if (hit) break; }
+      if (!hit) continue; if (!s[7].length && hit.r.p.length) { s[7] = PP(good(hit.r.p)); if (s[7].length) sung++; } if (!s[9].length) s[9] = PP(good(hit.r.c)); if (!s[10].length) s[10] = PP(good(hit.r.l)); if (!s[11].length) s[11] = PP(good(hit.r.m));
+    }
+    // 同系列作品裡同名的歌已有歌手時沿用
+    const seen = new Map(); for (const s of songs) if (s[7].length && s[2] < 3) for (const k of animes[s[1]].a.sr) for (const t of [s[5], s[6]]) if (t && norm(t).length > 3) { const id = k + '|' + norm(t), o = seen.get(id); seen.set(id, o === undefined || o && o.join() === s[7].join() ? s[7] : null); }
+    for (const s of songs) if (!s[7].length && s[2] < 3) for (const k of animes[s[1]].a.sr) { const o = [s[5], s[6]].map(t => t && seen.get(k + '|' + norm(t))).find(Boolean); if (o) { s[7] = [...o]; sung++; break; } }
+  }
   // 歌手、作曲等只有羅馬字的，用維基百科裡寫的日文名補上
   let renamed = 0; const near2 = []; if (reader) {
     const pool = new Map(), near1 = new Map(), put = (n, pg) => { n = n.replace(/\[\[|\]\]/g, '').replace(/[（(].*$/, '').trim(); if (!/^[\u3040-\u30ff\u4e00-\u9fff々ヶ・ ]{2,14}$/.test(n)) return; const k = flat(reader.read(n.replace(/\s/g, ''))); if (k.length > 4) { (near1.get(pg) || near1.set(pg, new Map()).get(pg)).set(n, k); } if (k.length > 4) (pool.get(k) || pool.set(k, new Map()).get(k)).set(n, (pool.get(k).get(n) || 0) + 1); };
@@ -397,6 +419,6 @@ export function build({ names = { title: {}, sub: {} }, themes, wd, wiki, video 
   return {
     date, genres: GENRES.map(g => g[0]), people,
     anime: animes.map(x => [x.jp, x.a.a === x.jp ? '' : x.a.a, x.zh, uniq([x.a.e, ...x.a.sy].filter(s => s.length < 60)).join('|'), x.y, SE[x.a.se] ?? -1, MF.indexOf(x.a.mf), x.src, x.g, x.a.sr.join('|'), x.a.al, x.pg, x.zp]),
-    songs, candidates: [...new Set([...cand.values()].flat().map(c => c.id))], fixes, added, renamed, near2, stats: { wikiN, named, video: videoN }
+    songs, candidates: [...new Set([...cand.values()].flat().map(c => c.id))], fixes, added, renamed, near2, sung, stats: { wikiN, named, video: videoN }
   };
 }

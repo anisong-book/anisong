@@ -179,7 +179,7 @@ const artistChannels = async () => {
 try { yt2 = await fromYouTube(draft, draft.candidates, artistChannels); } catch (e) { console.log('YouTube 補影片失敗，沿用原本的影片', e.message); }
 video.extra = yt2.extra; for (const k in yt2.meta) old[k] = yt2.meta[k];
 video.meta = yt2.on ? { ...await getVideoMeta(make().candidates.filter(id => !(id in yt2.meta)), old), ...yt2.meta } : await getVideoMeta(make().candidates, old); log('影片', Object.keys(video.meta).length);
-const data = make(); log('羅馬字改回日文歌名', data.fixes.length); log('由維基表格新增', data.added); log('人名補日文', data.renamed); for (const k of ['added', 'renamed', 'near2']) delete data[k]; delete data.candidates; delete data.fixes; log('可播放', data.stats.video);
+const data = make(); log('羅馬字改回日文歌名', data.fixes.length); log('由維基表格新增', data.added); log('人名補日文', data.renamed); log('補上歌手', data.sung); for (const k of ['added', 'renamed', 'near2', 'sung']) delete data[k]; delete data.candidates; delete data.fixes; log('可播放', data.stats.video);
 const count = d => d.songs.reduce((c, s) => (c[s[2]]++, c), [0, 0, 0, 0]), a = count(prev), b = count(data);
 log('OP／ED／劇中歌／OST', b.join('／') + '（上次 ' + a.join('／') + '）');
 // 某一類突然少了兩成以上，多半是來源出錯，不要覆蓋
