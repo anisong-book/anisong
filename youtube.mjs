@@ -33,7 +33,7 @@ async function details(ids) {
 }
 /* 影片標題 → 歌曲：歌名要完全出現，而且歌手或作品也要對得上 */
 // 不是原曲本身：卡拉 OK、翻唱、舞蹈、片段、改編、歌迷頻道
-const SKIP = /karaoke|歌ってみた|歌います|歌おう|歌う会|digest|ダイジェスト|お手本|振り?付|relay dance|dance ?(?:practice|video|movie|ver|cover)|ダンス(?:動画|ver|プラクティス|レッスン)|踊って|講座|レッスン|弾き語り|演奏してみた|ピアノ(?:ver|アレンジ)|piano ver|full album|再生リスト|#shorts|全曲|視聴|試聴|trailer|teaser|reaction|off vocal|\binst\b|featuring [「"]|arrange|アレンジ|反転|解禁|発売|リリース(?:決定|記念)|メッセージ動画|コメント|特番|ラジオ|生配信|配信(?:中|開始)|告知|紹介/i, FAN = /fan ?channel|ファン(?:チャンネル|クラブ)|切り抜き|clips?$/i;
+const SKIP = /karaoke|歌ってみた|歌います|歌おう|歌う会|digest|ダイジェスト|お手本|振り?付|relay dance|dance ?(?:practice|video|movie|ver|cover)|ダンス(?:動画|ver|プラクティス|レッスン)|踊って|講座|レッスン|弾き語り|演奏してみた|ピアノ(?:ver|アレンジ)|piano ver|full album|再生リスト|#shorts|全曲|視聴|試聴|trailer|teaser|reaction|off vocal|\binst\b|featuring [「"]|arrange|アレンジ|反転|リアクション|生歌|recording movie|レコーディング|メイキング|解禁|発売|リリース(?:決定|記念)|メッセージ動画|コメント|特番|ラジオ|生配信|配信(?:中|開始)|告知|紹介/i, FAN = /fan ?channel|ファン(?:チャンネル|クラブ)|切り抜き|clips?$/i;
 export function makeMatcher(data) {
   const key = new Map(), P = data.people, strip = t => String(t).normalize('NFKC').replace(/[(（\[【〈<~〜][^()（）\[\]【】〈〉<>~〜]*[)）\]】〉>~〜]/g, ' ');
   data.songs.forEach((s, i) => { if (s[2] === 3 || s[4] === '專輯') return; for (const k of new Set([s[5], s[6]].filter(Boolean).flatMap(t => [norm(t), norm(strip(t))]))) if (k.length > 1 || CJK.test(k)) (key.get(k) || key.set(k, []).get(k)).push(i); });
